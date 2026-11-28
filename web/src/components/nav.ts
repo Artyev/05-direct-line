@@ -28,5 +28,6 @@ export const INTEGRATIONS_ITEM: NavItem = {
   href: "/integrations",
   label: "Integrations",
   icon: PlugIcon,
-  enabled: false,
+  enabled: true,
 };
+

@@ -1,0 +1,50 @@
+"use client";
+
+// PDF upload form plus the demo resume button.
+import { useActionState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ErrorBanner, SubmitButton } from "../../import-shell";
+import { importDemoResumeAction, importResumeAction, type ImportResult } from "../../import-actions";
+
+const INITIAL: ImportResult = { ok: false };
+
+export function ResumeImportForms() {
+  const [state, action] = useActionState(importResumeAction, INITIAL);
+  const [demoState, demoAction] = useActionState(importDemoResumeAction, INITIAL);
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <form action={action} className="space-y-4">
+          <div>
+            <label htmlFor="file" className="block text-sm font-medium text-slate-900">
+              Resume PDF (up to 5 MB)
+            </label>
+            <input
+              id="file"
+              name="file"
+              type="file"
+              accept="application/pdf,.pdf"
+              className="mt-1 block w-full text-sm text-slate-700"
+            />
+          </div>
+          <ErrorBanner error={state.error} />
+          <SubmitButton>Read resume</SubmitButton>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="text-sm font-semibold text-slate-900">No PDF handy?</h2>
+        <p className="mt-1 text-sm text-slate-600">Load a SIMULATED demo resume (Alex Kovac) to try the flow.</p>
+        <form action={demoAction} className="mt-4">
+          <ErrorBanner error={demoState.error} />
+          <Button type="submit" variant="secondary">
+            Use demo resume
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}
+

@@ -1,25 +1,25 @@
-// Step 1 when a profile exists: source cards (disabled until 02b) + demo loader.
+// Step 1 when a profile exists: source cards linking to the three import pages + demo loader.
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DemoLoader } from "./demo-loader";
 
-type Source = { title: string; description: string; enabled: boolean };
+type Source = { title: string; description: string; href: string };
 
 const SOURCES: Source[] = [
   {
     title: "GitHub or GitLab",
     description: "Import repositories and the files that prove your skills.",
-    enabled: false,
+    href: "/import/git",
   },
   {
     title: "Local Codex or Claude Code sessions",
     description: "Turn your AI-assisted work into honest, verifiable evidence.",
-    enabled: false,
+    href: "/import/sessions",
   },
   {
     title: "Existing resume",
     description: "Upload a PDF and we extract the skills you already list.",
-    enabled: false,
+    href: "/import/resume",
   },
 ];
 
@@ -42,13 +42,9 @@ export function SourcesStep() {
                   <h3 className="text-sm font-semibold text-slate-900">{source.title}</h3>
                   <p className="mt-1 text-sm text-slate-600">{source.description}</p>
                 </div>
-                <button
-                  type="button"
-                  disabled
-                  className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-500"
-                >
-                  Available in the next build
-                </button>
+                <LinkButton href={source.href} variant="secondary" className="shrink-0">
+                  Import
+                </LinkButton>
               </li>
             ))}
           </ul>
@@ -71,3 +67,4 @@ export function SourcesStep() {
     </div>
   );
 }
+

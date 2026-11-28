@@ -87,6 +87,29 @@ CREATE TABLE IF NOT EXISTS projects (
   verified INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS imports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source_kind TEXT NOT NULL,
+  source_ref TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('ok','failed')),
+  message TEXT,
+  skills_found INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE TABLE IF NOT EXISTS skill_proposals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  import_id INTEGER NOT NULL,
+  skill_name TEXT NOT NULL,
+  skill_key TEXT NOT NULL,
+  source_kind TEXT NOT NULL,
+  source_ref TEXT,
+  evidence TEXT NOT NULL,
+  actor TEXT NOT NULL CHECK (actor IN ('user','ai','unclear')),
+  question TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'open' CHECK (state IN ('open','accepted','dismissed')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS skill_proposals_state ON skill_proposals(state);
 `;
 
 type SeedOffer = {
@@ -152,3 +175,4 @@ export function getDb(): DatabaseSync {
   }
   return db;
 }
+
