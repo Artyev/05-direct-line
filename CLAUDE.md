@@ -41,3 +41,13 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
 - **In-app LLM tasks** (CV extraction, matching, Slovak letters): `glm-5.3-flash` + `reasoning_effort: low` — best Slovak, verbatim evidence, honest gaps.
 - **Bulk/fast only:** `gpt-oss-120b` (0.5× budget, ~10× faster; weak on complex code).
 - Gotchas: DeepSeek thinking without repetition_penalty degenerates into repetition loops until max_tokens (empty `content`); `reasoning_effort: medium` → HTTP 400. Always check `content` is non-empty.
+- **DeepSeek thinking loops still happen WITH `repetition_penalty: 1.05` (seen 2026-11-28):** intermittently — the
+  same prompt answered in 23 s on one call and hung >10 min on another (non-streaming request just waits until
+  max_tokens). Fix used in the dev harness (`agent/ds.py`): **always stream** (`stream: true`) and run a watchdog —
+  abort when reasoning > 120k chars, the answer takes > 15 min, no token arrives for 120 s, or the last 200 chars
+  already occur 3× in the last 6k chars (repetition loop); then retry with escalation: thinking + penalty 1.05 →
+  again → thinking + penalty 1.1 → thinking off. Healthy code answers: 10–50 s, 5–40k chars of reasoning.
+  Apply the same pattern to any in-app LLM call that can think (timeouts + non-empty check + retry).
+- When DeepSeek fixes failing checks it often rewrites the whole file and can introduce a new regression
+  (seen: fixing a lint error re-broke a formatting rule). The harness therefore re-runs all checks after every
+  round and loops until green; the lead's review always reads the final diff, never just the notes.
