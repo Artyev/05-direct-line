@@ -1,15 +1,56 @@
 # Direct Line
 
-Evidence-based job applications for IT juniors in Slovakia (DTIT Hackathon 2026, Challenge 5 "Make It Disappear").
+**Evidence-based job applications for IT juniors in Slovakia.** DTIT Hackathon 2026, Challenge 5 "Make It Disappear".
 
-This repository contains **JobBoard** — a simulated job portal used to demonstrate how Direct Line sends
-applications — and the **Direct Line** candidate app (onboarding, experience, jobs, resume, applications, receipt).
+A junior spends 10–30 minutes on every application: reading the offer, comparing it with what they can do, rewriting
+the CV and a letter. They repeat this dozens of times. Direct Line removes that routine **without letting the AI
+invent anything**: every requirement is shown with a verbatim quote from the offer, every CV line is traced to a
+fact the person confirmed, and nothing is sent until the person approves it.
+
+| | |
+|---|---|
+| ![Jobs](docs/screens/jobs.png) | ![Job detail](docs/screens/job-detail.png) |
+| ![Resume with evidence](docs/screens/resume.png) | ![Hassle Receipt](docs/screens/receipt.png) |
+
+## The journey
+
+1. **Profile** (`/onboarding`): import a public GitHub repo or a local git folder, upload Claude Code / Codex session
+   files (`.jsonl`) or a CV PDF, or add skills by hand. The AI proposes skills **with a quote from the source**; the
+   person decides for each one: *I did this myself* → verified, *I ran / debugged it* → partial, *No experience*.
+   "The AI generated the Dockerfile" is stored apart from "I configured Docker".
+2. **Jobs** (`/jobs`): 1 018 real IT offers (profesia.sk snapshot), filtered by the person's preferences and ranked by a
+   0–100 match score. The detail page shows every requirement with its quote and status, plus a **Reality check**
+   ("junior, but asks for 2+ years"). Flags warn and never hide an offer.
+3. **Skill gaps** (`/skills`): which skill opens the most offers, with its demand, new full matches and the estimated
+   score gain. If the skill is already in an import, the page offers **Verify (minutes)** instead of **Learn (weeks)**.
+4. **Resume** (`/resume`): a resume and cover letter for one job (Slovak letter for a Slovak offer), drafted by the AI
+   from verified facts only and **checked line by line by code**. The page shows "0 unverified claims" and lists what
+   was removed. PDF download.
+5. **Approve & send** → the application goes to **JobBoard**, our mock portal, through its HTTP API. `/applications`
+   tracks it; employer replies are **SIMULATED** and labelled. `/receipt` compares the manual process with Direct Line,
+   with every number labelled *measured* or *estimated*.
+
+## How the AI is used, and how it is kept honest
+
+| Where | Model | What the code checks |
+|---|---|---|
+| Requirements per offer (offline pipeline) | GLM-5.3 on Perun | each skill's quote must occur in the offer text (`evidence_ok`) |
+| Skill proposals from imports | GLM-5.3 | the quote must occur in the source; "who did it" is corrected by code (a request to the AI is an AI action, and commits of unknown authors are *unclear*) |
+| Resume + cover letter | GLM-5.3 | `checkDraft` removes any line without a known fact, any sentence naming an unverified skill, non-public links and leaked ids; the skills list is built by code |
+| Skill guide fallback | GLM-5.3 | shape validation; labelled "AI-generated guide" |
+| **Match score, skill gaps, flags** | **none** | deterministic rules (`lib/matching.ts`, `lib/gaps.ts`), so the same input always gives the same, explainable number |
+
+Every LLM call has a timeout, retries, a non-empty check and a typed error. If the LLM is unavailable, imports fall back
+to file signals and the resume falls back to a deterministic template draft. **The app runs without an API key.**
+
+## Repository
 
 | Path | What |
 |---|---|
-| `web/` | Next.js 16 app (TypeScript, Tailwind, built-in `node:sqlite`). JobBoard lives at `/board`, its API at `/api/board/*`. Direct Line lives at `/onboarding` and `/(app)/*`. |
+| `web/` | Next.js 16 app (TypeScript, Tailwind, built-in `node:sqlite`). Direct Line: `/onboarding` and `/(app)/*`. JobBoard: `/board`, API `/api/board/*`. |
 | `data/board_offers.json.gz` | Seed data: 1 018 IT job offers in Slovakia with verified skills and reality-check flags. |
 | `data/demo/` | **SIMULATED** fixtures for the import flow (demo repository, demo sessions, demo CV). |
+| `docs/` | Design spec, implementation plan, [demo script](docs/demo-script.md), screenshots. |
 
 ## Run
 
@@ -18,8 +59,8 @@ Requires **Node.js ≥ 22.13** (built-in `node:sqlite`; `.nvmrc` pins 22).
 ```bash
 cd web
 npm install
-cp .env.example .env.local   # optional for JobBoard; Perun keys needed for Direct Line LLM features
-npm run dev        # http://localhost:3000/onboarding (Direct Line) or /board (JobBoard)
+cp .env.example .env.local   # optional: PERUN_APP_KEY enables the AI features; without it the app still works
+npm run dev        # http://localhost:3000 → onboarding; click "Load demo profile" for a ready-made candidate
 ```
 
 On first request the app creates `data/directline.db` (git-ignored) from the seed file. The offers table is
@@ -32,7 +73,11 @@ override file locations).
 npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, gap filters, skill guides, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs, resume facts, resume claim check, board client, simulated replies, receipt
 npm run lint       # ESLint
 npm run build      # type check + production build
+npm run e2e        # whole journey in headless Chromium against a running app (E2E_BASE_URL, default :3000)
 ```
+
+`npm run e2e` needs a Chromium binary: `npx playwright-core install chromium` once, or set `CHROME_PATH`.
+It loads the SIMULATED demo profile, which replaces the current profile in the local database.
 
 ## Routes
 
@@ -67,7 +112,8 @@ npm run build      # type check + production build
 | `lib/applications.ts` | Storage of sent applications and their events: `recordSent`, `listApplications`, `getApplication`, `addReply`, `countsByStatus` |
 | `lib/simulated-replies.ts` | SIMULATED employer replies, deterministic and weighted by score — pure, unit-tested |
 | `lib/receipt.ts` | Hassle Receipt math: median, manual range, labels — pure, unit-tested |
-| `lib/resume-pdf.ts` | Resume PDF renderer: self-contained PDF writer with the bundled Noto Sans embedded (A4), shared by the download route and the sender |
+| `lib/resume-pdf.ts` | Resume PDF renderer (pdf-lib, A4, bundled Noto Sans for Slovak letters), shared by the download route and the sender |
+| `lib/value.ts` | Shared helpers for untrusted values: `isObject`, `asText`, `collapseWhitespace`, `formText` — pure, unit-tested |
 | `lib/resume-build.ts` | Shared "facts → draft → save" pipeline used by `/resume` and Auto mode |
 | `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
 | `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
@@ -108,9 +154,9 @@ npm run build      # type check + production build
 
 ## Dependencies
 
-Runtime: `next`, `react`, `react-dom`, `unpdf` (CV PDF text extraction, used only on the server).
-The resume PDF is produced by `lib/resume-pdf.ts` itself — a small TrueType reader plus a PDF writer —
-so no PDF library is needed.
+Runtime: `next`, `react`, `react-dom`, `unpdf` (CV PDF → text), `pdf-lib` + `@pdf-lib/fontkit` (resume PDF; Noto Sans
+is bundled in `web/assets/fonts`, OFL). Dev: TypeScript, ESLint, Vitest, Tailwind, `playwright-core` (e2e only).
+No native modules: SQLite is Node's built-in `node:sqlite`.
 
 ## What is real, mocked, simulated
 
@@ -157,8 +203,18 @@ match score passed the candidate's threshold).
 
 `GET /api/board/applications?offer_id=…` lists received applications (without CV bytes).
 
-## Where the data comes from
+## Data provenance
 
-The scraper and LLM pipeline live outside this repository (hackathon workspace `market/`):
-profesia.sk IT category → requirement extraction with verbatim evidence → market statistics and offer flags →
-`export_board_data.py` writes `data/board_offers.json.gz` here.
+The offers are **real public data**, prepared by an offline Python pipeline kept in the hackathon workspace
+(`market/`, outside this repository because the raw HTML is 57 MB). It produced `data/board_offers.json.gz`:
+
+| Step | What happened | Result |
+|---|---|---|
+| Scrape | profesia.sk listings (IT, internship, technology categories), robots.txt-allowed URLs only, 1 request/s, resumable; recruiter names, e-mails and phones stripped | 1 308 offers, 28 Nov 2026 |
+| Filter | IT roles located in Slovakia | **1 018 offers**, 210 junior-friendly |
+| Extract | GLM-5.3 (Perun) lists must / nice-to-have skills and languages, **each with a verbatim quote**; code keeps a skill only when the quote is found in the offer | 11 425 skills, ~1.5k tokens per offer, ~2.6M tokens total |
+| Flags | rules over the whole market: "junior but 2+ years" (43 of 210 junior offers), "requirement overload" (> P90 must-haves), and others; each flag carries its evidence | 665 offers flagged |
+
+What this means for the numbers in the app: **counts are measured** on this snapshot (one portal, one date). Offers
+that name no concrete technology get no skills and show "not enough data to score"; nothing is inferred.
+Profesia forbids automated applications, so applications go to **JobBoard**, our mock portal, instead.
