@@ -1,0 +1,43 @@
+# Direct Line — project notes for Claude Code
+
+Evidence-based job applications for IT juniors in Slovakia (DTIT Hackathon 2026, Challenge 5 "Make It Disappear").
+Setup and run instructions: [README.md](README.md). Next.js specifics for agents: [web/AGENTS.md](web/AGENTS.md).
+
+- Hackathon page: https://dtit-hackathon-2026.devpost.com/
+- FigJam (flows, ideas): https://www.figma.com/board/lTfKmzxtSgeILEfNl3dbin/Direct-Line?node-id=0-1&p=f&t=bIipivjwZPwaU30Q-0
+- Figma design (screens): https://www.figma.com/proto/zOr8btg1sLuGNhSHb1uYvx/Direct-Line---design?node-id=4-16&scaling=scale-down&starting-point-node-id=4%3A16&t=LSdDZifZgJMPce1B-1
+
+Record every new architecture decision in this file (section below), with the date.
+
+## Repository layout
+- `web/` — one Next.js app: the JobBoard mock portal now (`/board`, API `/api/board/*`), the Direct Line app later.
+- `data/board_offers.json.gz` — committed seed for the portal; `data/directline.db` is created from it at runtime (git-ignored).
+- The data pipeline (scraper + LLM extraction + market stats) lives **outside** this repo in the hackathon workspace
+  `market/`; its `export_board_data.py` writes the seed file here.
+
+## Code quality rules (judging criterion, 25% — always apply)
+Deck slide 4: "Is the implementation understandable and runnable? Are the UI and logic connected, errors handled, setup documented and mock components clearly identified?"
+- Small modules with clear names; no dead code or template leftovers; lint + build + tests green before handing over.
+- Validate every external input (form, API body, LLM output, seed file) and answer with a clear error, never a crash; every page has error/empty/loading states.
+- Setup documented in the README (one command path to run); real / mock / simulated table kept up to date.
+- Mocks and simulated data labelled in code comments AND in the UI.
+- Logic covered by tests (`npm test` in `web/`).
+- Secrets only in `web/.env.local` (git-ignored); every new env variable goes into `web/.env.example`.
+
+## Architecture decisions
+- **Market data (pipeline outside the repo, moved out 2026-11-28):** real snapshot of profesia.sk IT category (~1100 offers) → `scrape_profesia.py` (1 req/s, robots-allowed URLs, resumable, contact persons/e-mails/phones stripped) → `extract_requirements.py` (GLM-5.3 low, per-skill verbatim quote verified by code = `evidence_ok`) → `analyze_market.py` → `market_stats.json` (+ `offer_skills` map so the app computes "learn X → +N offers" per user without LLM). Counts labelled *measured*, salary conversions *estimated*. Raw HTML never committed. Cost ≈1.5k tokens/offer, ~1–2 s.
+- Snapshot 2026-11-28: 1308 offers scraped (IT + internship-staz + technika-rozvoj) → 1018 IT roles in SK, 210 junior/graduate; 2.6M tokens, ~12 min at 6 workers. Stats report `n` + 95% Wilson CI, slices n<10 suppressed, salary median only n≥5. Skill name aliases live in `analyze_market.py` (ALIASES).
+- Perun team app key limit observed: **120 requests/min** (HTTP 429) — 6 workers at ~110 offers/min is the ceiling.
+- **Offer reality check (idea 3, chosen 2026-11-28):** code-computed flags per offer with evidence (`flag_offers.py` → `offer_flags.json`, prototype). Kept: junior-but-2+years (43/210), requirement overload (>P90 must-skills). Salary-vs-market too noisy (517 hits) — tighten or drop. Flags warn, never hide. Figma: screen "02b · Job · Reality check"; FigJam: section "Проверка вакансий".
+- **Mock job portal (mentor advice, 2026-11-28):** Profesia forbids automated CV sending → don't bypass, build own small mock portal (own name/design, NOT a Profesia look-alike, banner "Simulated job portal — no real applications are sent"). 3 screens: offer list, offer detail, Apply. Real public offer data (snapshot 28.11, contacts already stripped); candidate, applications and employer replies synthetic + labelled SIMULATED. Portal exposes an apply API; Direct Line calls it (= the integration a real portal would have to agree to).
+- **Sending applications:** default *Review* mode — one-click "Approve & send" (CV + motivation letter). Optional *Auto* mode in profile: send when match score ≥ threshold (0–100). Mentors proposed both.
+- **Stack (2026-11-28):** one Next.js (App Router, TypeScript) app in `web/` holding the mock portal now and Direct Line later (route `/board`, API `/api/board/*`); SQLite via Node 22 built-in `node:sqlite` (no native deps). Python stays for the data pipeline; the web app seeds SQLite itself from `data/board_offers.json.gz`.
+- **JobBoard implemented (2026-11-28):** `web/src/app/board/*` (list with keyword/city/junior filters, offer detail, apply form via Server Action + `useActionState`, confirmation `/board/applications/[id]`), API `web/src/app/api/board/applications/route.ts`, data layer `web/src/lib/board.ts`. DB `data/directline.db` (git-ignored) is created by `web/src/lib/db.ts` from the committed seed `data/board_offers.json.gz` (1.8 MB); offers reload when the seed file changes, `board_applications` kept. Next 16 + cacheComponents: every SQLite read calls `await connection()` and `app/board/loading.tsx` provides the Suspense boundary. 201/1018 offers use company-branded templates → `description_text` fallback. Verified end-to-end with headless Chromium (playwright-core).
+- Dev machine has little free disk (~3 GB) — keep raw data compressed and out of the repo.
+
+## Perun models (benchmark 2026-11-28)
+API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `web/.env.local` (template: `web/.env.example`), never commit them.
+- **Code writing:** `deepseek-v4.1-flash` with thinking on + `repetition_penalty: 1.05` — 100% first try on hard task, cleanest code.
+- **In-app LLM tasks** (CV extraction, matching, Slovak letters): `glm-5.3-flash` + `reasoning_effort: low` — best Slovak, verbatim evidence, honest gaps.
+- **Bulk/fast only:** `gpt-oss-120b` (0.5× budget, ~10× faster; weak on complex code).
+- Gotchas: DeepSeek thinking without repetition_penalty degenerates into repetition loops until max_tokens (empty `content`); `reasoning_effort: medium` → HTTP 400. Always check `content` is non-empty.

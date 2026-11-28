@@ -12,15 +12,18 @@ sends applications. The Direct Line app itself will be added to `web/` next to i
 
 ## Run
 
+Requires **Node.js ≥ 22.13** (built-in `node:sqlite`; `.nvmrc` pins 22).
+
 ```bash
 cd web
 npm install
+cp .env.example .env.local   # optional for JobBoard; Perun keys needed for Direct Line LLM features
 npm run dev        # http://localhost:3000/board
 ```
 
 On first request the app creates `data/directline.db` (git-ignored) from the seed file. The offers table is
 reloaded automatically when the seed file changes; simulated applications are kept.
-Optional env: `BOARD_API_KEY` (protects the API), `DL_DB_PATH`, `DL_SEED_PATH`.
+All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API; `DL_DB_PATH`, `DL_SEED_PATH` override file locations).
 
 ```bash
 npm test           # unit tests (Vitest) for application validation and API body parsing
