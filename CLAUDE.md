@@ -55,3 +55,22 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   ended with 13 rewritten files and 10 failing tests after 5 rounds. The harness logs every round, so the green
   state was replayed from `rounds/01–05-response.txt`. Since then DeepSeek writes the first draft and the lead
   applies small review fixes by hand.
+
+## Build log (2026-11-28/29, thin slice — see docs/superpowers/specs + plans)
+- Journey starts at the profile: imports (public GitHub REST, local git only in dev or with DL_ALLOW_LOCAL_REPO=1,
+  Claude Code / Codex .jsonl, CV PDF via unpdf) → LLM proposals with verbatim quotes checked by code
+  (`quoteOccurs`) → the person decides verified / partial / no experience. `correctActor` overrides the LLM:
+  a request to the AI is an AI action, and commits without a known author are *unclear*.
+- Resume: code picks facts (verified/partial only, public links only) → GLM drafts → `checkDraft` removes untraceable
+  lines, unverified skills, non-public links and leaked fact ids. The template draft is used when the LLM is unavailable.
+  PDF: pdf-lib + bundled Noto Sans (standard fonts cannot encode Slovak letters).
+- Gaps ranking: skills below max(2, 10 % of the result) demand rank last; then total gain = avg gain × demand.
+- Applications go to the JobBoard mock API over HTTP; the duplicate check runs before the call; replies are SIMULATED,
+  one deterministic "week" per click. `resetProfile` wipes all of the person's data (FigJam T22).
+- Next 16 gotchas: any data read in a layout or root page, and any `usePathname` component, must render inside
+  `<Suspense>`; a stale dev cache produces fake hydration / "not a function" errors, so restart `next dev`.
+- Process: steps 1–6 were drafted by DeepSeek through the harness and reviewed/fixed by Claude. DeepSeek's fix rounds
+  were reverted twice (rewrites broke working code). From 2026-11-29 01:15 Claude owns the code (user decision).
+- Verification: `npm test` (unit), `npm run e2e` (11-step journey in headless Chromium; passes with and without
+  PERUN_APP_KEY).
+
