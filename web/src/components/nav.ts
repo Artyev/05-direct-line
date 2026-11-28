@@ -18,7 +18,7 @@ export type NavItem = {
 
 export const NAV: NavItem[] = [
   { href: "/jobs", label: "Jobs", icon: BriefcaseIcon, enabled: true },
-  { href: "/skills", label: "Skill gaps", icon: SparklesIcon, enabled: false },
+  { href: "/skills", label: "Skill gaps", icon: SparklesIcon, enabled: true },
   { href: "/resume", label: "Resume", icon: DocumentIcon, enabled: false },
   { href: "/experience", label: "My experience", icon: UserIcon, enabled: true },
   { href: "/applications", label: "Applications", icon: SendIcon, enabled: false },

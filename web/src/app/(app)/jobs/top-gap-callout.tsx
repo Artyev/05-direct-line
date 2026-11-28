@@ -3,15 +3,7 @@ import Link from "next/link";
 import type { SkillGap } from "@/lib/gaps";
 import { buttonClassName } from "@/components/ui/button";
 
-export function TopGapCallout({
-  gap,
-  total,
-  exploreHref,
-}: {
-  gap: SkillGap;
-  total: number;
-  exploreHref: string | null;
-}) {
+export function TopGapCallout({ gap, total }: { gap: SkillGap; total: number }) {
   return (
     <section aria-labelledby="top-gap" className="mb-6 rounded-xl border border-blue-200 bg-[#EEF3FE] p-5">
       <h2 id="top-gap" className="text-base font-semibold text-slate-900">
@@ -22,11 +14,12 @@ export function TopGapCallout({
         {gap.newFullMatches} of them.
       </p>
       <p className="mt-1 text-xs text-slate-500">Estimated from the current result — not a promise.</p>
-      {exploreHref ? (
-        <Link href={exploreHref} className={buttonClassName("secondary", "mt-3")}>
-          Explore skill
-        </Link>
-      ) : null}
+      <Link
+        href={`/skills?skill=${encodeURIComponent(gap.key)}`}
+        className={buttonClassName("secondary", "mt-3")}
+      >
+        Explore skill
+      </Link>
     </section>
   );
 }

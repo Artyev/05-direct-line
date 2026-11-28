@@ -110,6 +110,13 @@ CREATE TABLE IF NOT EXISTS skill_proposals (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS skill_proposals_state ON skill_proposals(state);
+CREATE TABLE IF NOT EXISTS skill_guides (
+  skill_key TEXT PRIMARY KEY,
+  blurb TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  starter TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 `;
 
 type SeedOffer = {
@@ -175,4 +182,3 @@ export function getDb(): DatabaseSync {
   }
   return db;
 }
-
