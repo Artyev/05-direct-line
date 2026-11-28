@@ -4,6 +4,7 @@ import {
   BriefcaseIcon,
   DocumentIcon,
   PlugIcon,
+  ReceiptIcon,
   SendIcon,
   SparklesIcon,
   UserIcon,
@@ -21,7 +22,8 @@ export const NAV: NavItem[] = [
   { href: "/skills", label: "Skill gaps", icon: SparklesIcon, enabled: true },
   { href: "/resume", label: "Resume", icon: DocumentIcon, enabled: true },
   { href: "/experience", label: "My experience", icon: UserIcon, enabled: true },
-  { href: "/applications", label: "Applications", icon: SendIcon, enabled: false },
+  { href: "/applications", label: "Applications", icon: SendIcon, enabled: true },
+  { href: "/receipt", label: "Hassle Receipt", icon: ReceiptIcon, enabled: true },
 ];
 
 export const INTEGRATIONS_ITEM: NavItem = {
@@ -30,3 +32,4 @@ export const INTEGRATIONS_ITEM: NavItem = {
   icon: PlugIcon,
   enabled: true,
 };
+

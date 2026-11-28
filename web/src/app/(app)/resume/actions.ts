@@ -1,14 +1,15 @@
 "use server";
 
-// Server Actions for /resume: generate a draft from verified facts, save manual edits, ask the AI for an edit.
+// Server Actions for /resume: generate a draft from verified facts, save manual edits, ask the AI for an edit,
+// and approve & send the stored resume to JobBoard (our MOCK portal).
 // Every path ends in checkDraft, so an unverified claim is removed even when the user typed it by hand.
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { getJob } from "@/lib/jobs";
-import { getProfile, listProjects } from "@/lib/profile";
-import { buildFacts } from "@/lib/resume-facts";
-import { checkDraft, draftResume, editDraftWithAi, type JobForDraft, type ResumeDraft } from "@/lib/resume-draft";
+import { findApplicationByOffer } from "@/lib/applications";
+import { buildAndSaveResume, loadBuildContext } from "@/lib/resume-build";
+import { checkDraft, editDraftWithAi, type ResumeDraft } from "@/lib/resume-draft";
 import { getResume, saveResume } from "@/lib/resumes";
+import { sendApplication } from "@/lib/send-application";
 
 export type ResumeActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
@@ -17,36 +18,17 @@ const field = (formData: FormData, key: string) => {
   return typeof value === "string" ? value : "";
 };
 
-/** Loads everything a draft needs; returns null when the profile or the offer is missing. */
-async function loadContext(offerId: string) {
-  const profile = await getProfile();
-  if (!profile) return null;
-  const job = await getJob(offerId, profile);
-  if (!job) return null;
-  const projects = await listProjects();
-  const jobForDraft: JobForDraft = {
-    id: job.id,
-    title: job.title,
-    employer: job.employer,
-    sections: job.sections,
-    requirements: job.requirements,
-  };
-  const { facts, relevantSkillKeys } = buildFacts(profile, projects, { requirements: job.requirements });
-  return { profile, jobForDraft, facts, relevantSkillKeys };
-}
-
 export async function generateResumeAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
   const offerId = field(formData, "offerId").trim();
   if (!offerId) return { ok: false, errors: { offerId: "Choose a job first." } };
 
-  const context = await loadContext(offerId);
+  const context = await loadBuildContext(offerId);
   if (!context) return { ok: false, errors: { offerId: "That job or profile could not be found." } };
   if (context.facts.every((fact) => fact.kind !== "skill")) {
     return { ok: false, errors: { offerId: "Verify at least one skill first." } };
   }
 
-  const draft = await draftResume(context.facts, context.jobForDraft, context.profile, context.relevantSkillKeys);
-  saveResume(offerId, draft);
+  await buildAndSaveResume(offerId);
   revalidatePath("/resume");
   redirect(`/resume?offer=${encodeURIComponent(offerId)}`);
 }
@@ -55,7 +37,7 @@ export async function generateResumeAction(_prev: ResumeActionResult, formData: 
 export async function saveResumeAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
   const offerId = field(formData, "offerId").trim();
   const stored = offerId ? await getResume(offerId) : null;
-  const context = offerId ? await loadContext(offerId) : null;
+  const context = offerId ? await loadBuildContext(offerId) : null;
   if (!stored || !context) return { ok: false, errors: { offerId: "No resume to save yet." } };
 
   const summary = field(formData, "summary");
@@ -98,7 +80,7 @@ export async function suggestEditAction(_prev: ResumeActionResult, formData: For
   if (!instruction) return { ok: false, errors: { instruction: "Describe the edit you want." } };
 
   const stored = offerId ? await getResume(offerId) : null;
-  const context = offerId ? await loadContext(offerId) : null;
+  const context = offerId ? await loadBuildContext(offerId) : null;
   if (!stored || !context) return { ok: false, errors: { instruction: "Generate a resume first." } };
 
   const edited = await editDraftWithAi(
@@ -116,3 +98,23 @@ export async function suggestEditAction(_prev: ResumeActionResult, formData: For
   revalidatePath("/resume");
   return { ok: true, message: "Edit applied" };
 }
+
+/** Approve & send: posts the stored resume to JobBoard. Refuses a second send for the same offer. */
+export async function sendApplicationAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
+  const offerId = field(formData, "offerId").trim();
+  if (!offerId) return { ok: false, errors: { offerId: "Choose a job first." } };
+
+  const existing = await findApplicationByOffer(offerId);
+  if (existing) {
+    return { ok: false, errors: { offerId: `Already sent on ${new Date(existing.sentAt).toLocaleDateString("en-GB")}.` } };
+  }
+
+  const result = await sendApplication(offerId, "review");
+  if (!result.ok) return { ok: false, errors: { offerId: result.error } };
+
+  revalidatePath("/resume");
+  revalidatePath("/applications");
+  revalidatePath("/receipt");
+  redirect(`/applications?id=${result.applicationId}`);
+}
+

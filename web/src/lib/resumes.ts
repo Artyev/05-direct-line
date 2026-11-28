@@ -5,9 +5,15 @@ import { connection } from "next/server";
 import { getDb } from "./db";
 import type { ResumeDraft } from "./resume-draft";
 
-export type StoredResume = { offerId: string; draft: ResumeDraft; updatedAt: string };
+export type StoredResume = {
+  offerId: string;
+  draft: ResumeDraft;
+  updatedAt: string;
+  /** First time this resume was saved — the "generated" timestamp the Hassle Receipt measures from. */
+  createdAt: string;
+};
 
-type ResumeRow = { offer_id: string; draft_json: string; updated_at: string };
+type ResumeRow = { offer_id: string; draft_json: string; updated_at: string; created_at: string | null };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -26,32 +32,44 @@ function parseDraft(json: string): ResumeDraft | null {
   }
 }
 
+function toStored(row: ResumeRow, draft: ResumeDraft): StoredResume {
+  return {
+    offerId: row.offer_id,
+    draft,
+    updatedAt: row.updated_at,
+    createdAt: row.created_at ?? row.updated_at,
+  };
+}
+
 export async function getResume(offerId: string): Promise<StoredResume | null> {
   await connection();
   const row = getDb()
-    .prepare("SELECT offer_id, draft_json, updated_at FROM resumes WHERE offer_id = ?")
+    .prepare("SELECT offer_id, draft_json, updated_at, created_at FROM resumes WHERE offer_id = ?")
     .get(offerId) as ResumeRow | undefined;
   if (!row) return null;
   const draft = parseDraft(row.draft_json);
-  return draft ? { offerId: row.offer_id, draft, updatedAt: row.updated_at } : null;
+  return draft ? toStored(row, draft) : null;
 }
 
+/** Inserts or updates the draft; created_at is written only on the first save. */
 export function saveResume(offerId: string, draft: ResumeDraft): void {
+  const now = new Date().toISOString();
   getDb()
     .prepare(
-      `INSERT INTO resumes (offer_id, draft_json, updated_at) VALUES (?, ?, ?)
+      `INSERT INTO resumes (offer_id, draft_json, updated_at, created_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(offer_id) DO UPDATE SET draft_json = excluded.draft_json, updated_at = excluded.updated_at`,
     )
-    .run(offerId, JSON.stringify(draft), new Date().toISOString());
+    .run(offerId, JSON.stringify(draft), now, now);
 }
 
 export async function listResumes(): Promise<StoredResume[]> {
   await connection();
   const rows = getDb()
-    .prepare("SELECT offer_id, draft_json, updated_at FROM resumes ORDER BY updated_at DESC")
+    .prepare("SELECT offer_id, draft_json, updated_at, created_at FROM resumes ORDER BY updated_at DESC")
     .all() as unknown as ResumeRow[];
   return rows.flatMap((row) => {
     const draft = parseDraft(row.draft_json);
-    return draft ? [{ offerId: row.offer_id, draft, updatedAt: row.updated_at }] : [];
+    return draft ? [toStored(row, draft)] : [];
   });
 }
+

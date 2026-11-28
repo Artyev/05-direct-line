@@ -123,6 +123,28 @@ CREATE TABLE IF NOT EXISTS resumes (
   draft_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS dl_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_id TEXT NOT NULL UNIQUE,
+  board_application_id INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('sent','interview','rejected','offer')),
+  mode TEXT NOT NULL,
+  match_score INTEGER,
+  resume_generated_at TEXT,
+  sent_at TEXT NOT NULL,
+  removed_claims INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS application_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  application_id INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('sent','reply')),
+  status TEXT,
+  title TEXT NOT NULL,
+  body TEXT,
+  simulated INTEGER NOT NULL DEFAULT 0,
+  at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS application_events_app ON application_events(application_id);
 `;
 
 type SeedOffer = {
@@ -175,6 +197,13 @@ function seedIfNeeded(db: DatabaseSync) {
   }
 }
 
+/** Adds a column to an existing table when it is missing (SQLite has no ADD COLUMN IF NOT EXISTS). */
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as unknown as { name: string }[];
+  if (columns.some((entry) => entry.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
 let db: DatabaseSync | null = null;
 
 export function getDb(): DatabaseSync {
@@ -183,8 +212,10 @@ export function getDb(): DatabaseSync {
     const conn = new DatabaseSync(DB_PATH);
     conn.exec("PRAGMA journal_mode = WAL;");
     conn.exec(SCHEMA);
+    ensureColumn(conn, "resumes", "created_at", "TEXT");
     seedIfNeeded(conn);
     db = conn;
   }
   return db;
 }
+
