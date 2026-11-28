@@ -1,0 +1,122 @@
+// SQLite access via Node's built-in driver (no native dependency).
+//
+// The database (data/directline.db, git-ignored) is created on first use from the committed
+// seed file data/board_offers.json.gz. The `offers` table is reloaded whenever the seed file
+// changes; `board_applications` (simulated applications) is never dropped.
+import { DatabaseSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
+import fs from "node:fs";
+import path from "node:path";
+
+const DATA_DIR = path.resolve(process.cwd(), "..", "data");
+const DB_PATH = process.env.DL_DB_PATH ?? path.join(DATA_DIR, "directline.db");
+const SEED_PATH = process.env.DL_SEED_PATH ?? path.join(DATA_DIR, "board_offers.json.gz");
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS offers (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  employer TEXT,
+  location TEXT,
+  city TEXT,
+  salary_text TEXT,
+  salary_min_eur REAL,
+  employment_type TEXT,
+  date_posted TEXT,
+  position_category TEXT,
+  source_url TEXT,
+  sections_json TEXT NOT NULL,
+  description_text TEXT,
+  family TEXT,
+  seniority TEXT,
+  junior INTEGER NOT NULL,
+  work_mode TEXT,
+  skills_json TEXT NOT NULL,
+  languages_json TEXT NOT NULL,
+  flags_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS offers_city ON offers(city);
+CREATE INDEX IF NOT EXISTS offers_date ON offers(date_posted);
+CREATE TABLE IF NOT EXISTS board_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_id TEXT NOT NULL,
+  candidate_name TEXT NOT NULL,
+  candidate_email TEXT NOT NULL,
+  cv_filename TEXT,
+  cv_mime TEXT,
+  cv_blob BLOB,
+  cv_text TEXT,
+  cover_letter TEXT,
+  source TEXT NOT NULL,             -- 'board-form' | 'direct-line'
+  mode TEXT,                        -- direct-line only: 'review' | 'auto'
+  match_score INTEGER,
+  status TEXT NOT NULL DEFAULT 'received',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS board_applications_offer ON board_applications(offer_id);
+`;
+
+type SeedOffer = {
+  id: string; title: string; employer: string | null; location: string | null; city: string | null;
+  salary_text: string | null; salary_min_eur: number | null; employment_type: string | null;
+  date_posted: string | null; position_category: string | null; source_url: string | null;
+  sections: Record<string, string>; description_text: string | null; family: string | null;
+  seniority: string | null; junior: boolean; work_mode: string | null;
+  skills: unknown[]; languages: unknown[]; flags: unknown[];
+};
+
+function readSeed(): SeedOffer[] {
+  let raw: Buffer;
+  try {
+    raw = fs.readFileSync(/*turbopackIgnore: true*/ SEED_PATH);
+  } catch {
+    throw new Error(`JobBoard seed file not found at ${SEED_PATH}. It is part of the repository (data/board_offers.json.gz); see README.`);
+  }
+  const seed = JSON.parse(gunzipSync(raw).toString("utf8")) as { offers?: unknown };
+  if (!Array.isArray(seed.offers)) throw new Error(`JobBoard seed file ${SEED_PATH} has no "offers" array.`);
+  return seed.offers as SeedOffer[];
+}
+
+function seedIfNeeded(db: DatabaseSync) {
+  const stat = fs.existsSync(/*turbopackIgnore: true*/ SEED_PATH) ? fs.statSync(/*turbopackIgnore: true*/ SEED_PATH) : null;
+  const version = stat ? `${stat.size}:${stat.mtimeMs}` : "missing";
+  const current = db.prepare("SELECT value FROM meta WHERE key = 'seed_version'").get() as { value: string } | undefined;
+  if (current?.value === version) return;
+
+  const seed = { offers: readSeed() };
+  const insert = db.prepare(
+    `INSERT INTO offers VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+  );
+  db.exec("BEGIN");
+  try {
+    db.exec("DELETE FROM offers");
+    for (const o of seed.offers) {
+      insert.run(
+        o.id, o.title, o.employer, o.location, o.city, o.salary_text, o.salary_min_eur, o.employment_type,
+        o.date_posted, o.position_category, o.source_url, JSON.stringify(o.sections), o.description_text,
+        o.family, o.seniority, o.junior ? 1 : 0, o.work_mode, JSON.stringify(o.skills),
+        JSON.stringify(o.languages), JSON.stringify(o.flags),
+      );
+    }
+    db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('seed_version', ?)").run(version);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+
+let db: DatabaseSync | null = null;
+
+export function getDb(): DatabaseSync {
+  if (!db) {
+    fs.mkdirSync(/*turbopackIgnore: true*/ path.dirname(DB_PATH), { recursive: true });
+    const conn = new DatabaseSync(DB_PATH);
+    conn.exec("PRAGMA journal_mode = WAL;");
+    conn.exec(SCHEMA);
+    seedIfNeeded(conn);
+    db = conn;
+  }
+  return db;
+}

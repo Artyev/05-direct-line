@@ -1,0 +1,6 @@
+.env
+*.env
+__pycache__/
+.venv/
+# SQLite created by the web app from data/board_offers.json.gz (holds simulated applications)
+data/directline.db*
