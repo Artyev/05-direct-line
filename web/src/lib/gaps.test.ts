@@ -49,7 +49,7 @@ describe("analyzeGaps", () => {
     expect(gaps.some((gap) => gap.key === "java")).toBe(false);
   });
 
-  it("sorts by new full matches, then average gain, then demand", () => {
+  it("ranks by total gain over the result (average gain × demand)", () => {
     expect(topGap(gaps)?.key).toBe("python");
     expect(gaps.map((gap) => gap.key)).toEqual(["python", "docker"]);
   });
@@ -72,5 +72,13 @@ describe("simulateVerified", () => {
     const simulated = simulateVerified(profile, "kubernetes");
     expect(simulated.skills.find((s) => s.key === "kubernetes")?.status).toBe("verified");
     expect(profile.skills.some((s) => s.key === "kubernetes")).toBe(false);
+  });
+
+  it("does not let a skill from a single offer outrank one that many offers want", () => {
+    const offers = [
+      { id: "rare", requirements: [must("Java"), must("Pega")] },
+      ...["a", "b", "c", "d"].map((id) => ({ id, requirements: [must("Java"), must("Python"), must("SQL")] })),
+    ];
+    expect(topGap(analyzeGaps(offers, profile))?.key).not.toBe("pega");
   });
 });

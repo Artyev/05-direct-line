@@ -3,7 +3,7 @@
 Evidence-based job applications for IT juniors in Slovakia (DTIT Hackathon 2026, Challenge 5 "Make It Disappear").
 
 This repository contains **JobBoard** — a simulated job portal used to demonstrate how Direct Line sends
-applications — and the **Direct Line** candidate app (onboarding, experience, and later jobs/resume).
+applications — and the **Direct Line** candidate app (onboarding, experience, jobs, and later resume).
 
 | Path | What |
 |---|---|
@@ -27,7 +27,7 @@ reloaded automatically when the seed file changes; simulated applications are ke
 All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API; `DL_DB_PATH`, `DL_SEED_PATH` override file locations).
 
 ```bash
-npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs
+npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs
 npm run lint       # ESLint
 npm run build      # type check + production build
 ```
@@ -42,6 +42,8 @@ npm run build      # type check + production build
 | `/onboarding/import/git` | Import a GitHub repository, a local folder, or the demo repository |
 | `/onboarding/import/sessions` | Import Claude Code / Codex `.jsonl` sessions or the demo sessions |
 | `/onboarding/import/resume` | Import a CV PDF or the demo resume |
+| `/jobs` | Ranked offers for the verified profile: role chips, filters, top-gap callout, pagination |
+| `/jobs/[id]` | Offer detail: reality check, requirements with verbatim evidence, match score, about the role |
 | `/experience` | Skills, projects, and the "To review" tab |
 | `/integrations` | Past imports and links to the import pages |
 | `/board` | JobBoard (simulated portal) |
@@ -72,11 +74,13 @@ npm run build      # type check + production build
 | `lib/source-label.ts` | Formats a skill's source into a short label — pure, unit-tested |
 | `lib/matching.ts` | Pure scoring engine: requirement matching, weighted score, summary, `fullMatch` — unit-tested |
 | `lib/gaps.ts` | Pure skill-gap analysis: demand, new full matches, average score gain — unit-tested |
-| `lib/jobs.ts` | Offer search over the profile: SQL filtering by prefs + UI filters, scoring via `matching.ts` |
+| `lib/jobs.ts` | Offer search over the profile: SQL filtering by prefs + UI filters, scoring via `matching.ts`, gap input for `gaps.ts` |
+| `lib/job-filters.ts` | `/jobs` URL filters: parsing, validation, href building, pagination — pure, unit-tested |
+| `lib/job-display.ts` | Job presentation helpers: labels, location/salary formatting, flag filtering, language rows — pure, unit-tested |
 | `components/nav.ts` | Single source of truth for the sidebar navigation |
 | `components/icons.tsx` | Inline SVG icons (stroke 1.5, currentColor) |
 | `components/ui/*` | Shared primitives: Button/LinkButton, Card, StatusBadge, PageHeader, Breadcrumb, EmptyState |
-| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/experience`, `/integrations` |
+| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/jobs`, `/jobs/[id]`, `/experience`, `/integrations` |
 | `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
 | `app/api/board/applications/route.ts` | Mock partner API used by Direct Line |
@@ -91,14 +95,15 @@ Runtime: `next`, `react`, `react-dom`, `unpdf` (CV PDF text extraction, used onl
 |---|---|
 | Job offers | **Real** public listings from profesia.sk, snapshot 28 Nov 2026; recruiter names, e-mails and phone numbers removed (shown as `[contact removed]`, `[e-mail removed]` …) |
 | Skills and flags per offer | **Measured** — extracted by an LLM (Perun, GLM-5.3) and kept only when the verbatim quote is found in the offer |
-| Candidate profile | **Created by the user**; the demo profile (Alex Kovac) is **SIMULATED** |
+| Candidate profile | **Created by the user** in onboarding; starts empty, so every score is low or "not enough data" until experience is added |
+| Candidate profile (Alex Kovac) | **Simulated** demo candidate — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
+| Match score | **Computed** by rules in `lib/matching.ts` (deterministic, no LLM) |
 | Git import | **Real** GitHub API / local git; the demo repository is **SIMULATED** |
 | Session import | **Real** file parsing; the demo sessions are **SIMULATED** |
 | Resume import | **Real** PDF text extraction (`unpdf`); the demo resume is **SIMULATED** |
 | Skill proposals | **LLM** (GLM-5.3), quotes verified by code; deterministic file signals are computed without the LLM |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
 | Applications | **Simulated** — stored locally, never sent to employers; every screen says so |
-| Demo candidate (Alex Kovac) | **Simulated** — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
 
 JobBoard has its own name and design and is not affiliated with Profesia.
 
@@ -127,4 +132,3 @@ match score passed the candidate's threshold).
 The scraper and LLM pipeline live outside this repository (hackathon workspace `market/`):
 profesia.sk IT category → requirement extraction with verbatim evidence → market statistics and offer flags →
 `export_board_data.py` writes `data/board_offers.json.gz` here.
-

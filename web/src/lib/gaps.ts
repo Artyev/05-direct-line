@@ -158,10 +158,13 @@ export function analyzeGaps(offers: GapOffer[], profile: ProfileLike): SkillGap[
     });
   }
 
+  // Rank by the total gain over the whole result (avg gain × offers mentioning it), so a skill one offer wants
+  // cannot outrank a skill five offers want; new full matches, then demand break ties.
+  const totalGain = (gap: SkillGap) => gap.avgScoreGain * gap.demand;
   gaps.sort(
     (a, b) =>
+      totalGain(b) - totalGain(a) ||
       b.newFullMatches - a.newFullMatches ||
-      b.avgScoreGain - a.avgScoreGain ||
       b.demand - a.demand ||
       a.key.localeCompare(b.key),
   );
