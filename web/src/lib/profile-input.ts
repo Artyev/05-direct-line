@@ -210,3 +210,86 @@ export function validateProjectInput(input: unknown): Result<ProjectInput> {
     },
   };
 }
+
+/** Manual "Add experience" form: name + contribution required, status limited to verified/partial. */
+export type ManualSkillInput = {
+  name: string;
+  contribution: string;
+  status: Extract<SkillStatus, "verified" | "partial">;
+  projectName: string | null;
+};
+
+export function validateManualSkill(input: unknown): Result<ManualSkillInput> {
+  if (!isObject(input)) return fail({ name: "Invalid skill data." });
+
+  const errors: Errors = {};
+
+  const name = str(input.name).trim();
+  if (name.length < 1 || name.length > 80) errors.name = "Skill name must be 1-80 characters.";
+
+  const contribution = str(input.contribution).trim();
+  if (contribution.length < 3 || contribution.length > 300) {
+    errors.contribution = "Describe what you did in 3-300 characters.";
+  }
+
+  const status = input.status;
+  if (status !== "verified" && status !== "partial") {
+    errors.status = 'Choose "I did this myself" or "I ran / debugged it".';
+  }
+
+  const projectName = optionalText(input.projectName);
+  if (projectName && projectName.length > 120) {
+    errors.projectName = "Project name must be at most 120 characters.";
+  }
+
+  if (Object.keys(errors).length > 0) return fail(errors);
+
+  return {
+    ok: true,
+    value: {
+      name,
+      contribution,
+      status: status as ManualSkillInput["status"],
+      projectName,
+    },
+  };
+}
+
+/** The three outcome buttons in the verify panel. Contribution required for verified/partial. */
+export type SkillDecisionInput = {
+  key: string;
+  status: SkillStatus;
+  contribution: string | null;
+};
+
+export function validateSkillDecision(input: unknown): Result<SkillDecisionInput> {
+  if (!isObject(input)) return fail({ status: "Invalid decision." });
+
+  const errors: Errors = {};
+
+  const key = str(input.key).trim();
+  if (key.length < 1 || key.length > 160) errors.key = "Unknown skill.";
+
+  const status = input.status;
+  if (!SKILL_STATUSES.includes(status as SkillStatus)) errors.status = "Unknown skill status.";
+
+  const contribution = optionalText(input.contribution);
+  if (status === "verified" || status === "partial") {
+    if (!contribution || contribution.length < 3 || contribution.length > 300) {
+      errors.contribution = "Describe what you contributed in 3-300 characters.";
+    }
+  } else if (contribution && contribution.length > 300) {
+    errors.contribution = "Contribution is too long (max 300 characters).";
+  }
+
+  if (Object.keys(errors).length > 0) return fail(errors);
+
+  return {
+    ok: true,
+    value: {
+      key,
+      status: status as SkillStatus,
+      contribution,
+    },
+  };
+}

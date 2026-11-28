@@ -51,3 +51,7 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
 - When DeepSeek fixes failing checks it often rewrites the whole file and can introduce a new regression
   (seen: fixing a lint error re-broke a formatting rule). The harness therefore re-runs all checks after every
   round and loops until green; the lead's review always reads the final diff, never just the notes.
+- **Fix rounds go to the lead, not DeepSeek (2026-11-28, step 1):** sending a 5-point review back to DeepSeek
+  ended with 13 rewritten files and 10 failing tests after 5 rounds. The harness logs every round, so the green
+  state was replayed from `rounds/01–05-response.txt`. Since then DeepSeek writes the first draft and the lead
+  applies small review fixes by hand.
