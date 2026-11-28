@@ -7,12 +7,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { findApplicationByOffer } from "@/lib/applications";
+import { formatDate } from "@/lib/format";
 import { getJob, searchJobs } from "@/lib/jobs";
 import { getProfile, listProjects } from "@/lib/profile";
 import { buildFacts } from "@/lib/resume-facts";
 import { getResume } from "@/lib/resumes";
 import { Editor } from "./editor";
 import { Preview, type EvidenceMap } from "./preview";
+import { SendButton } from "./send-button";
 import { SetupForm, type JobOption } from "./setup-form";
 
 async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "resume" | "letter"; evidence: boolean }) {
@@ -49,6 +52,7 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
   const stored = selectedId ? await getResume(selectedId) : null;
   const job = selectedId ? await getJob(selectedId, profile) : null;
   const projects = await listProjects();
+  const sent = selectedId ? await findApplicationByOffer(selectedId) : null;
 
   let evidenceMap: EvidenceMap = {};
   if (stored && job) {
@@ -125,9 +129,25 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
               </div>
             )}
 
-            <LinkButton href={`/api/resume/${encodeURIComponent(stored.offerId)}/pdf`} variant="secondary">
-              Download PDF
-            </LinkButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <LinkButton href={`/api/resume/${encodeURIComponent(stored.offerId)}/pdf`} variant="secondary">
+                Download PDF
+              </LinkButton>
+            </div>
+
+            {sent ? (
+              <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                <p className="font-medium">Sent on {formatDate(sent.sentAt)}</p>
+                <Link
+                  href={`/applications?id=${sent.id}`}
+                  className="text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  View application
+                </Link>
+              </div>
+            ) : (
+              <SendButton offerId={stored.offerId} />
+            )}
           </>
         ) : null}
       </div>
@@ -154,3 +174,4 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
     </>
   );
 }
+
