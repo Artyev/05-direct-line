@@ -49,9 +49,9 @@ describe("analyzeGaps", () => {
     expect(gaps.some((gap) => gap.key === "java")).toBe(false);
   });
 
-  it("ranks by total gain over the result (average gain × demand)", () => {
-    expect(topGap(gaps)?.key).toBe("python");
-    expect(gaps.map((gap) => gap.key)).toEqual(["python", "docker"]);
+  it("puts skills that several offers mention before one-offer skills (FigJam T12: Docker)", () => {
+    expect(topGap(gaps)?.key).toBe("docker");
+    expect(gaps.map((gap) => gap.key)).toEqual(["docker", "python"]);
   });
 
   it("returns no gaps when every requirement is verified", () => {

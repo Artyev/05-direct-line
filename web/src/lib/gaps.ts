@@ -158,11 +158,15 @@ export function analyzeGaps(offers: GapOffer[], profile: ProfileLike): SkillGap[
     });
   }
 
-  // Rank by the total gain over the whole result (avg gain × offers mentioning it), so a skill one offer wants
-  // cannot outrank a skill five offers want; new full matches, then demand break ties.
+  // Skills that only a couple of offers mention (fewer than 2, or under 10 % of the result) go last: a big gain
+  // in one offer is not a learning recommendation. Within each group: total gain over the result
+  // (avg gain × offers mentioning it), then new full matches, then demand.
+  const minDemand = Math.max(2, Math.ceil(offers.length * 0.1));
+  const common = (gap: SkillGap) => (gap.demand >= minDemand ? 1 : 0);
   const totalGain = (gap: SkillGap) => gap.avgScoreGain * gap.demand;
   gaps.sort(
     (a, b) =>
+      common(b) - common(a) ||
       totalGain(b) - totalGain(a) ||
       b.newFullMatches - a.newFullMatches ||
       b.demand - a.demand ||

@@ -27,7 +27,7 @@ reloaded automatically when the seed file changes; simulated applications are ke
 All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API; `DL_DB_PATH`, `DL_SEED_PATH` override file locations).
 
 ```bash
-npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs
+npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, gap filters, skill guides, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs
 npm run lint       # ESLint
 npm run build      # type check + production build
 ```
@@ -44,6 +44,7 @@ npm run build      # type check + production build
 | `/onboarding/import/resume` | Import a CV PDF or the demo resume |
 | `/jobs` | Ranked offers for the verified profile: role chips, filters, top-gap callout, pagination |
 | `/jobs/[id]` | Offer detail: reality check, requirements with verbatim evidence, match score, about the role |
+| `/skills` | Skill gaps: the next skill to build, demand and estimated score gain per skill, role and sort filters |
 | `/experience` | Skills, projects, and the "To review" tab |
 | `/integrations` | Past imports and links to the import pages |
 | `/board` | JobBoard (simulated portal) |
@@ -52,13 +53,13 @@ npm run build      # type check + production build
 
 | File | Responsibility |
 |---|---|
-| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`), seeding from `data/board_offers.json.gz` |
+| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`), seeding from `data/board_offers.json.gz` |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
 | `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
 | `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
 | `lib/profile-input.ts` | Validators for profile, prefs, skills, projects, manual skills, skill decisions — pure, unit-tested |
-| `lib/proposals.ts` | Imports and skill proposals: storage, grouping, transactional resolution |
+| `lib/proposals.ts` | Imports and skill proposals: storage, grouping, transactional resolution, open-proposal lookup |
 | `lib/llm.ts` | Server-only Perun client (`chatJson`), retries, typed errors |
 | `lib/llm-parse.ts` | Tolerant JSON extraction and verbatim-quote check — pure, unit-tested |
 | `lib/import/types.ts` | `SourceDigest`, `Signal`, text clipping |
@@ -77,10 +78,13 @@ npm run build      # type check + production build
 | `lib/jobs.ts` | Offer search over the profile: SQL filtering by prefs + UI filters, scoring via `matching.ts`, gap input for `gaps.ts` |
 | `lib/job-filters.ts` | `/jobs` URL filters: parsing, validation, href building, pagination — pure, unit-tested |
 | `lib/job-display.ts` | Job presentation helpers: labels, location/salary formatting, flag filtering, language rows — pure, unit-tested |
+| `lib/gap-filters.ts` | `/skills` URL state: role family, selected skill, sort order, href building — pure, unit-tested |
+| `lib/skill-guide.ts` | Curated learning guide for ~30 common junior skills — pure, unit-tested |
+| `lib/skill-guide-ai.ts` | AI fallback guide (one LLM call, cached in `skill_guides`); returns null on failure |
 | `components/nav.ts` | Single source of truth for the sidebar navigation |
 | `components/icons.tsx` | Inline SVG icons (stroke 1.5, currentColor) |
 | `components/ui/*` | Shared primitives: Button/LinkButton, Card, StatusBadge, PageHeader, Breadcrumb, EmptyState |
-| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/jobs`, `/jobs/[id]`, `/experience`, `/integrations` |
+| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/jobs`, `/jobs/[id]`, `/skills`, `/experience`, `/integrations` |
 | `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
 | `app/api/board/applications/route.ts` | Mock partner API used by Direct Line |
@@ -98,6 +102,8 @@ Runtime: `next`, `react`, `react-dom`, `unpdf` (CV PDF text extraction, used onl
 | Candidate profile | **Created by the user** in onboarding; starts empty, so every score is low or "not enough data" until experience is added |
 | Candidate profile (Alex Kovac) | **Simulated** demo candidate — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
 | Match score | **Computed** by rules in `lib/matching.ts` (deterministic, no LLM) |
+| Skill gaps | **Computed** by rules in `lib/gaps.ts` over the current search result (deterministic, no LLM) |
+| Skill guides | **Curated** text in `lib/skill-guide.ts`; skills without an entry get an **AI-generated** fallback (GLM-5.3), labelled "AI-generated guide" in the UI |
 | Git import | **Real** GitHub API / local git; the demo repository is **SIMULATED** |
 | Session import | **Real** file parsing; the demo sessions are **SIMULATED** |
 | Resume import | **Real** PDF text extraction (`unpdf`); the demo resume is **SIMULATED** |

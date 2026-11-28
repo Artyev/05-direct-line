@@ -193,6 +193,15 @@ export async function listOpenProposals(): Promise<ProposalGroup[]> {
   return readGroups(getDb());
 }
 
+/** True when an open import proposal mentions this skill key (used by the skill-gaps page). */
+export async function hasOpenProposal(key: string): Promise<boolean> {
+  await connection();
+  const row = getDb()
+    .prepare("SELECT 1 AS hit FROM skill_proposals WHERE state = 'open' AND skill_key = ? LIMIT 1")
+    .get(key) as { hit: number } | undefined;
+  return row !== undefined;
+}
+
 export async function listImports(): Promise<ImportRecord[]> {
   await connection();
   const rows = getDb()
@@ -265,4 +274,3 @@ export async function countToReview(): Promise<number> {
     .get() as { n: number };
   return Number(proposals.n) + Number(skills.n);
 }
-

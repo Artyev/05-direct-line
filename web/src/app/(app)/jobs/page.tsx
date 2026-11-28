@@ -19,13 +19,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
-import { NAV } from "@/components/nav";
 import { FiltersForm } from "./filters-form";
 import { JobTable } from "./job-table";
 import { TopGapCallout } from "./top-gap-callout";
-
-/** The "Explore skill" button only appears once the skill-gaps page is enabled in the nav. */
-const SKILLS_HREF = NAV.some((item) => item.href === "/skills" && item.enabled) ? "/skills" : null;
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   await connection();
@@ -94,7 +90,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         ))}
       </nav>
 
-      {gap ? <TopGapCallout gap={gap} total={visible.length} exploreHref={SKILLS_HREF} /> : null}
+      {gap ? <TopGapCallout gap={gap} total={visible.length} /> : null}
 
       <FiltersForm query={query} cities={cities} />
 
