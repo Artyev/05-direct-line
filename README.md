@@ -26,7 +26,7 @@ reloaded automatically when the seed file changes; simulated applications are ke
 All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API; `DL_DB_PATH`, `DL_SEED_PATH` override file locations).
 
 ```bash
-npm test           # unit tests (Vitest) for application validation and API body parsing
+npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, profile validators
 npm run lint       # ESLint
 npm run build      # type check + production build
 ```
@@ -38,6 +38,13 @@ npm run build      # type check + production build
 | `lib/db.ts` | SQLite connection, schema, seeding from `data/board_offers.json.gz` (clear error if the file is missing) |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
+| `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
+| `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
+| `lib/profile-input.ts` | Validators for profile, prefs, skills, projects — pure, unit-tested |
+| `lib/demo-profile.ts` | SIMULATED demo candidate (Alex Kovac) loaded on demand via `loadDemoProfile()` |
+| `lib/matching.ts` | Pure scoring engine: requirement matching, weighted score, summary, `fullMatch` — unit-tested |
+| `lib/gaps.ts` | Pure skill-gap analysis: demand, new full matches, average score gain — unit-tested |
+| `lib/jobs.ts` | Offer search over the profile: SQL filtering by prefs + UI filters, scoring via `matching.ts` |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
 | `app/api/board/applications/route.ts` | Mock partner API used by Direct Line |
 
@@ -49,6 +56,7 @@ npm run build      # type check + production build
 | Skills and flags per offer | **Measured** — extracted by an LLM (Perun, GLM-5.3) and kept only when the verbatim quote is found in the offer |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
 | Applications | **Simulated** — stored locally, never sent to employers; every screen says so |
+| Demo candidate (Alex Kovac) | **Simulated** — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
 
 JobBoard has its own name and design and is not affiliated with Profesia.
 

@@ -55,6 +55,38 @@ CREATE TABLE IF NOT EXISTS board_applications (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS board_applications_offer ON board_applications(offer_id);
+CREATE TABLE IF NOT EXISTS profile (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  city TEXT NOT NULL,
+  headline TEXT NOT NULL,
+  summary TEXT,
+  prefs_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profile_skills (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  skill_key TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL,
+  source_kind TEXT NOT NULL,
+  source_ref TEXT,
+  evidence TEXT,
+  contribution TEXT,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  url TEXT,
+  is_public INTEGER NOT NULL DEFAULT 0,
+  description TEXT,
+  source_kind TEXT NOT NULL,
+  verified INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
 `;
 
 type SeedOffer = {
