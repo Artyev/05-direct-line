@@ -117,6 +117,12 @@ CREATE TABLE IF NOT EXISTS skill_guides (
   starter TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+CREATE TABLE IF NOT EXISTS resumes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer_id TEXT NOT NULL UNIQUE,
+  draft_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `;
 
 type SeedOffer = {
