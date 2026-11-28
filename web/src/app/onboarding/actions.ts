@@ -6,20 +6,16 @@ import { revalidatePath } from "next/cache";
 import { createProfile, saveProfilePrefs } from "@/lib/profile";
 import { loadDemoProfile } from "@/lib/demo-profile";
 import { validatePrefs, validateProfileIdentity } from "@/lib/profile-input";
+import { formText } from "@/lib/value";
 
 export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
-const field = (formData: FormData, key: string) => {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-};
-
 export async function createProfileAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = validateProfileIdentity({
-    name: field(formData, "name"),
-    email: field(formData, "email"),
-    city: field(formData, "city"),
-    headline: field(formData, "headline"),
+    name: formText(formData, "name"),
+    email: formText(formData, "email"),
+    city: formText(formData, "city"),
+    headline: formText(formData, "headline"),
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
@@ -43,11 +39,11 @@ export async function loadDemoProfileAction(): Promise<ActionResult> {
 export async function savePrefsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const families = formData.getAll("families").filter((v): v is string => typeof v === "string");
   const workModes = formData.getAll("workModes").filter((v): v is string => typeof v === "string");
-  const citiesRaw = field(formData, "cities");
+  const citiesRaw = formText(formData, "cities");
   const cities = citiesRaw.split(",").map((c) => c.trim()).filter(Boolean);
-  const minSalaryRaw = field(formData, "minSalaryEur").trim();
+  const minSalaryRaw = formText(formData, "minSalaryEur").trim();
   const minSalaryEur = minSalaryRaw === "" ? null : Number(minSalaryRaw);
-  const autoThresholdRaw = field(formData, "autoThreshold").trim();
+  const autoThresholdRaw = formText(formData, "autoThreshold").trim();
   const autoThreshold = autoThresholdRaw === "" ? 85 : Number(autoThresholdRaw);
 
   const parsed = validatePrefs({
@@ -56,7 +52,7 @@ export async function savePrefsAction(_prev: ActionResult, formData: FormData): 
     workModes,
     minSalaryEur,
     juniorOnly: formData.get("juniorOnly") === "on",
-    sendMode: field(formData, "sendMode") || "review",
+    sendMode: formText(formData, "sendMode") || "review",
     autoThreshold,
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };

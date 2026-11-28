@@ -18,7 +18,7 @@ export type AutoSendResult = { ok: boolean; message?: string; items: AutoSendIte
 const MAX_AUTO_SENDS = 5;
 
 /** Plays one SIMULATED week: every open application gets one event (a reply or "no reply yet"). */
-export async function simulateRepliesAction(_prev: ApplicationsActionResult): Promise<ApplicationsActionResult> {
+export async function simulateRepliesAction(): Promise<ApplicationsActionResult> {
   const open = await listOpenApplications();
   if (open.length === 0) return { ok: true, message: "No application is waiting for a reply." };
   const tally = { interview: 0, offer: 0, rejected: 0, none: 0 };

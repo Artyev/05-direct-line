@@ -10,6 +10,7 @@ import type { ReqMatch } from "./matching";
 import type { Profile, Project } from "./profile";
 import { sourceLabel } from "./source-label";
 import { skillKey } from "./skills";
+import { collapseWhitespace } from "./value";
 
 export type FactKind = "skill" | "project" | "contribution" | "identity";
 
@@ -33,13 +34,11 @@ export type FactsResult = { facts: Fact[]; relevantSkillKeys: string[] };
 
 const COVERED: ReadonlySet<string> = new Set(["verified", "partial"]);
 
-const clean = (value: string | null | undefined): string => (value ?? "").replace(/\s+/g, " ").trim();
-
 /** Skill fact text: the personal contribution when present, otherwise the skill name plus its evidence quote. */
 function skillFactText(name: string, contribution: string | null, evidence: string | null): string {
-  const own = clean(contribution);
+  const own = collapseWhitespace(contribution);
   if (own) return own;
-  const quote = clean(evidence);
+  const quote = collapseWhitespace(evidence);
   return quote ? `${name} — ${quote}` : name;
 }
 
@@ -59,7 +58,7 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
   const facts: Fact[] = [];
   const coveredKeys = new Set<string>();
 
-  const identity = clean(profile.headline) || clean(profile.name);
+  const identity = collapseWhitespace(profile.headline) || collapseWhitespace(profile.name);
   if (identity) {
     facts.push({
       id: "i:headline",
@@ -84,11 +83,11 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
       source: sourceLabel(skill),
     });
     coveredKeys.add(skill.key);
-    if (clean(skill.contribution)) {
+    if (collapseWhitespace(skill.contribution)) {
       facts.push({
         id: `c:${skill.key}`,
         kind: "contribution",
-        text: clean(skill.contribution),
+        text: collapseWhitespace(skill.contribution),
         skillKey: skill.key,
         strength,
         source: sourceLabel(skill),
@@ -97,8 +96,8 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
   }
 
   for (const project of projects) {
-    const description = clean(project.description);
-    const url = project.isPublic ? clean(project.url) || null : null;
+    const description = collapseWhitespace(project.description);
+    const url = project.isPublic ? collapseWhitespace(project.url) || null : null;
     const text = description ? `${project.name} — ${description}` : project.name;
     facts.push({
       id: `p:${project.id}`,

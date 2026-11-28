@@ -10,20 +10,16 @@ import {
 } from "@/lib/profile";
 import { validateManualSkill, validateSkillDecision } from "@/lib/profile-input";
 import { skillKey } from "@/lib/skills";
+import { formText } from "@/lib/value";
 
 export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
-const field = (formData: FormData, key: string) => {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-};
-
 export async function addManualSkillAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = validateManualSkill({
-    name: field(formData, "name"),
-    contribution: field(formData, "contribution"),
-    status: field(formData, "status"),
-    projectName: field(formData, "projectName"),
+    name: formText(formData, "name"),
+    contribution: formText(formData, "contribution"),
+    status: formText(formData, "status"),
+    projectName: formText(formData, "projectName"),
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
@@ -51,9 +47,9 @@ export async function addManualSkillAction(_prev: ActionResult, formData: FormDa
 
 export async function setSkillDecisionAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = validateSkillDecision({
-    key: field(formData, "key"),
-    status: field(formData, "status"),
-    contribution: field(formData, "contribution"),
+    key: formText(formData, "key"),
+    status: formText(formData, "status"),
+    contribution: formText(formData, "contribution"),
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
@@ -64,7 +60,7 @@ export async function setSkillDecisionAction(_prev: ActionResult, formData: Form
 }
 
 export async function removeSkillAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
-  const key = field(formData, "key").trim();
+  const key = formText(formData, "key").trim();
   if (!key) return { ok: false, errors: { key: "Unknown skill." } };
   deleteProfileSkill(key);
   revalidatePath("/experience");

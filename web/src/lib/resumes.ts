@@ -4,6 +4,7 @@
 import { connection } from "next/server";
 import { getDb } from "./db";
 import type { ResumeDraft } from "./resume-draft";
+import { isObject } from "./value";
 
 export type StoredResume = {
   offerId: string;
@@ -14,9 +15,6 @@ export type StoredResume = {
 };
 
 type ResumeRow = { offer_id: string; draft_json: string; updated_at: string; created_at: string | null };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Stored JSON is trusted but never assumed: a malformed row is treated as absent. */
 function parseDraft(json: string): ResumeDraft | null {

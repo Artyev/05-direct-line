@@ -10,16 +10,12 @@ import { buildAndSaveResume, loadBuildContext } from "@/lib/resume-build";
 import { checkDraft, editDraftWithAi, type ResumeDraft } from "@/lib/resume-draft";
 import { getResume, saveResume } from "@/lib/resumes";
 import { sendApplication } from "@/lib/send-application";
+import { formText } from "@/lib/value";
 
 export type ResumeActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
-const field = (formData: FormData, key: string) => {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-};
-
 export async function generateResumeAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
-  const offerId = field(formData, "offerId").trim();
+  const offerId = formText(formData, "offerId").trim();
   if (!offerId) return { ok: false, errors: { offerId: "Choose a job first." } };
 
   const context = await loadBuildContext(offerId);
@@ -35,13 +31,13 @@ export async function generateResumeAction(_prev: ResumeActionResult, formData: 
 
 /** Manual save: rebuilds the draft from the textareas, then re-runs the claim check. */
 export async function saveResumeAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
-  const offerId = field(formData, "offerId").trim();
+  const offerId = formText(formData, "offerId").trim();
   const stored = offerId ? await getResume(offerId) : null;
   const context = offerId ? await loadBuildContext(offerId) : null;
   if (!stored || !context) return { ok: false, errors: { offerId: "No resume to save yet." } };
 
-  const summary = field(formData, "summary");
-  const coverLetter = field(formData, "coverLetter");
+  const summary = formText(formData, "summary");
+  const coverLetter = formText(formData, "coverLetter");
   const bulletTexts = formData.getAll("bullet").filter((value): value is string => typeof value === "string");
   const bulletIds = formData.getAll("bulletFactIds").filter((value): value is string => typeof value === "string");
 
@@ -75,8 +71,8 @@ export async function saveResumeAction(_prev: ResumeActionResult, formData: Form
 }
 
 export async function suggestEditAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
-  const offerId = field(formData, "offerId").trim();
-  const instruction = field(formData, "instruction").trim();
+  const offerId = formText(formData, "offerId").trim();
+  const instruction = formText(formData, "instruction").trim();
   if (!instruction) return { ok: false, errors: { instruction: "Describe the edit you want." } };
 
   const stored = offerId ? await getResume(offerId) : null;
@@ -101,7 +97,7 @@ export async function suggestEditAction(_prev: ResumeActionResult, formData: For
 
 /** Approve & send: posts the stored resume to JobBoard. Refuses a second send for the same offer. */
 export async function sendApplicationAction(_prev: ResumeActionResult, formData: FormData): Promise<ResumeActionResult> {
-  const offerId = field(formData, "offerId").trim();
+  const offerId = formText(formData, "offerId").trim();
   if (!offerId) return { ok: false, errors: { offerId: "Choose a job first." } };
 
   const existing = await findApplicationByOffer(offerId);
