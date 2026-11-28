@@ -16,6 +16,7 @@ import {
 import type { Profile, ProfilePrefs } from "./profile";
 import { WORK_MODES } from "./profile-input";
 import { skillKey } from "./skills";
+import { isObject } from "./value";
 
 export type JobFlag = {
   flag: string;
@@ -106,9 +107,6 @@ const LIST_COLUMNS = `id, title, employer, city, location, salary_text, salary_m
   date_posted, family, seniority, junior, work_mode, skills_json, languages_json, flags_json`;
 
 const DETAIL_COLUMNS = `${LIST_COLUMNS}, position_category, source_url, sections_json, description_text`;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const asLevel = (value: unknown): RequirementLevel => (value === "must" ? "must" : "nice");
 

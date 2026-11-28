@@ -9,6 +9,7 @@ import type { ReqMatch } from "./matching";
 import type { Profile } from "./profile";
 import { relevantSkillFacts, type Fact } from "./resume-facts";
 import { coveredKeys, skillKey } from "./skills";
+import { collapseWhitespace, isObject } from "./value";
 
 export type DraftBullet = { text: string; factIds: string[] };
 
@@ -40,15 +41,10 @@ export type LlmFn = (system: string, user: string, validate: (value: unknown) =>
 
 const MAX_COVER_WORDS = 180;
 
-const clean = (value: string): string => value.replace(/\s+/g, " ").trim();
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const asString = (value: unknown): string => (typeof value === "string" ? clean(value) : "");
+const asString = (value: unknown): string => (typeof value === "string" ? collapseWhitespace(value) : "");
 
 const asStringArray = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map(clean) : [];
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map(collapseWhitespace) : [];
 
 // ---------------------------------------------------------------------------------------------
 // Language detection
@@ -80,7 +76,7 @@ export function offerLanguage(job: Pick<JobForDraft, "sections">): "sk" | "en" {
 function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
-    .map(clean)
+    .map(collapseWhitespace)
     .filter(Boolean);
 }
 
@@ -260,7 +256,7 @@ function joinAnd(names: string[]): string {
 /** Deterministic draft built only from facts. Used when the LLM fails and by tests. */
 export function templateDraft(facts: Fact[], job: JobForDraft, profile: Profile, relevantSkillKeys: string[]): ResumeDraft {
   const skillFacts = relevantSkillFacts(facts, relevantSkillKeys);
-  const headline = clean(profile.headline) || clean(profile.name);
+  const headline = collapseWhitespace(profile.headline) || collapseWhitespace(profile.name);
   const topSkills = skillFacts.slice(0, 3).map((fact) => fact.name ?? fact.text);
   const summary = topSkills.length > 0
     ? `${headline} with verified experience in ${joinAnd(topSkills)}.`

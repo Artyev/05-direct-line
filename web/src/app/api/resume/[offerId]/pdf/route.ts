@@ -11,13 +11,16 @@ export async function GET(_req: Request, { params }: RouteContext<"/api/resume/[
     return Response.json({ error: "No resume for this offer." }, { status: 404 });
   }
 
-  const bytes = await renderResumePdf(profile, stored.draft);
-  return new Response(new Uint8Array(bytes), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="resume-${offerId}.pdf"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  try {
+    const bytes = await renderResumePdf(profile, stored.draft);
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="resume-${offerId}.pdf"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch {
+    return Response.json({ error: "Could not build the PDF. Try again." }, { status: 500 });
+  }
 }
-

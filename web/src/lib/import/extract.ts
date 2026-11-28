@@ -6,6 +6,7 @@ import { quoteOccurs } from "../llm-parse";
 import { skillKey } from "../skills";
 import type { NewProposal } from "../proposals";
 import type { Actor, SourceDigest } from "./types";
+import { isObject } from "../value";
 
 export type ProposeResult =
   | { ok: true; proposals: NewProposal[]; note?: string }
@@ -31,9 +32,6 @@ const SYSTEM_PROMPT = [
   'Answer as JSON: {"skills":[{"name":"...","evidence":"...","actor":"user|ai|unclear","question":"..."}]}',
   "Return at most 15 skills. Never invent evidence that is not in the text.",
 ].join(" ");
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const asActor = (value: unknown): Actor => (value === "user" || value === "ai" ? value : "unclear");
 

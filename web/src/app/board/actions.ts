@@ -9,20 +9,16 @@ import {
   validateCoverLetter,
   validateCv,
 } from "@/lib/application-input";
+import { formText } from "@/lib/value";
 
 export type ApplyState = { errors: FieldErrors; values: { name: string; email: string; coverLetter: string } };
 
-const field = (formData: FormData, key: string) => {
-  const v = formData.get(key);
-  return typeof v === "string" ? v : "";
-};
-
 /** Portal form submit. Stores a SIMULATED application and shows its confirmation page. */
 export async function applyAction(offerId: string, _prev: ApplyState, formData: FormData): Promise<ApplyState> {
-  const name = field(formData, "name");
-  const email = field(formData, "email");
-  const coverLetter = field(formData, "coverLetter");
-  const cvText = field(formData, "cvText");
+  const name = formText(formData, "name");
+  const email = formText(formData, "email");
+  const coverLetter = formText(formData, "coverLetter");
+  const cvText = formText(formData, "cvText");
   const file = formData.get("cv");
   const cv = file instanceof File && file.size > 0 ? file : null;
 

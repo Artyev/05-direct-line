@@ -1,6 +1,7 @@
 // Client side of the JobBoard partner API: builds the request body and maps the HTTP answer to a typed result.
 // Pure module (no fetch, no database) — the network call lives in send-application.ts; unit-tested here.
 import type { SendMode } from "./application-input";
+import { isObject } from "./value";
 
 export type BoardPayload = {
   offer_id: string;
@@ -16,9 +17,6 @@ export type BoardPayload = {
 export type BoardSuccess = { ok: true; applicationId: number; url: string | null };
 export type BoardFailure = { ok: false; error: string };
 export type BoardResult = BoardSuccess | BoardFailure;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Flattens `{ fields: { email: "…" } }` into "email: …" so the 422 message names the offending fields. */
 function describeFields(body: unknown): string {

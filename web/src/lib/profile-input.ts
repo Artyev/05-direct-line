@@ -5,6 +5,7 @@
 import type { SendMode } from "./application-input";
 import type { SkillStatus, SourceKind } from "./matching";
 import type { ProfileIdentity, ProfilePrefs, ProfileSkillInput, ProjectInput, WorkMode } from "./profile";
+import { asText, isObject } from "./value";
 
 export const FAMILIES = [
   "backend",
@@ -35,13 +36,8 @@ export type Result<T> = { ok: true; value: T } | { ok: false; errors: Errors };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^(https?:\/\/\S+|git@\S+|[\w.-]+\.[a-z]{2,}\/\S*)$/i;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const str = (value: unknown): string => (typeof value === "string" ? value : "");
-
 const optionalText = (value: unknown): string | null => {
-  const text = str(value).trim();
+  const text = asText(value).trim();
   return text ? text : null;
 };
 
@@ -50,10 +46,10 @@ const fail = (errors: Errors): Result<never> => ({ ok: false, errors });
 export function validateProfileIdentity(input: unknown): Result<ProfileIdentity> {
   if (!isObject(input)) return fail({ name: "Invalid profile data." });
 
-  const name = str(input.name).trim();
-  const email = str(input.email).trim();
-  const city = str(input.city).trim();
-  const headline = str(input.headline).trim();
+  const name = asText(input.name).trim();
+  const email = asText(input.email).trim();
+  const city = asText(input.city).trim();
+  const headline = asText(input.headline).trim();
 
   const errors: Errors = {};
   if (name.length < 1 || name.length > 80) errors.name = "Name must be 1-80 characters.";
@@ -130,7 +126,7 @@ export function validateSkillInput(input: unknown): Result<ProfileSkillInput> {
 
   const errors: Errors = {};
 
-  const name = str(input.name).trim();
+  const name = asText(input.name).trim();
   if (name.length < 1 || name.length > 80) errors.name = "Skill name must be 1-80 characters.";
 
   const status = input.status;
@@ -170,7 +166,7 @@ export function validateProjectInput(input: unknown): Result<ProjectInput> {
 
   const errors: Errors = {};
 
-  const name = str(input.name).trim();
+  const name = asText(input.name).trim();
   if (name.length < 1 || name.length > 120) errors.name = "Project name must be 1-120 characters.";
 
   const url = optionalText(input.url);
@@ -224,10 +220,10 @@ export function validateManualSkill(input: unknown): Result<ManualSkillInput> {
 
   const errors: Errors = {};
 
-  const name = str(input.name).trim();
+  const name = asText(input.name).trim();
   if (name.length < 1 || name.length > 80) errors.name = "Skill name must be 1-80 characters.";
 
-  const contribution = str(input.contribution).trim();
+  const contribution = asText(input.contribution).trim();
   if (contribution.length < 3 || contribution.length > 300) {
     errors.contribution = "Describe what you did in 3-300 characters.";
   }
@@ -267,7 +263,7 @@ export function validateSkillDecision(input: unknown): Result<SkillDecisionInput
 
   const errors: Errors = {};
 
-  const key = str(input.key).trim();
+  const key = asText(input.key).trim();
   if (key.length < 1 || key.length > 160) errors.key = "Unknown skill.";
 
   const status = input.status;

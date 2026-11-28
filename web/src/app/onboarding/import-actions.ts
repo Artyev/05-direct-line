@@ -15,17 +15,13 @@ import { readDemoSessions } from "@/lib/import/demo-sessions";
 import { readResumePdf } from "@/lib/import/resume";
 import { readDemoResume } from "@/lib/import/demo-resume";
 import type { SourceDigest } from "@/lib/import/types";
+import { formText } from "@/lib/value";
 
 export type ImportResult = { ok: boolean; error?: string };
 
 type Read = { ok: true; digests: SourceDigest[] } | { ok: false; error: string };
 
 const MAX_SESSION_BYTES = 10 * 1024 * 1024;
-
-const field = (formData: FormData, key: string) => {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : "";
-};
 
 /** Runs propose → store for one digest. */
 async function ingest(digest: SourceDigest): Promise<ImportResult> {
@@ -70,8 +66,8 @@ const one = async (
 };
 
 export async function importGithubAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
-  const url = field(formData, "url").trim();
-  const author = field(formData, "author").trim();
+  const url = formText(formData, "url").trim();
+  const author = formText(formData, "author").trim();
   if (!url) return { ok: false, error: "Enter a GitHub repository URL." };
   return finish(
     () => one(readGithubRepo(url, author || undefined)),
@@ -83,7 +79,7 @@ export async function importLocalRepoAction(_prev: ImportResult, formData: FormD
   if (!localRepoImportEnabled()) {
     return { ok: false, error: "Local folders can be read only when Direct Line runs on your own computer." };
   }
-  const path = field(formData, "path").trim();
+  const path = formText(formData, "path").trim();
   if (!path) return { ok: false, error: "Enter the absolute path to a folder." };
   return finish(() => one(readLocalRepo(path)), "Something went wrong while reading the folder. Try again.");
 }

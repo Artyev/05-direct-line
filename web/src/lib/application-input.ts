@@ -1,5 +1,6 @@
 // Application input: type, validation rules and parsing of the JobBoard API body.
 // Pure module (no database, no Next.js) so it is shared by the portal form, the API and the tests.
+import { asText, isObject } from "./value";
 
 export const CV_MAX_BYTES = 5 * 1024 * 1024;
 export const CV_MIMES = [
@@ -63,9 +64,6 @@ export function compactErrors(errors: FieldErrors): FieldErrors {
   return Object.fromEntries(Object.entries(errors).filter(([, v]) => v)) as FieldErrors;
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-
 /**
  * Parse and validate the JSON body of POST /api/board/applications.
  * Whether the offer exists is checked by the caller (needs the database).
@@ -74,19 +72,19 @@ export function parseApiApplication(body: unknown): ParseResult<ApplicationInput
   if (!isObject(body)) return { ok: false, errors: { offer: "Body must be a JSON object." } };
 
   const candidate = isObject(body.candidate) ? body.candidate : {};
-  const name = str(candidate.name);
-  const email = str(candidate.email);
-  const cvText = str(body.cv_text) || null;
-  const coverLetter = str(body.cover_letter) || null;
+  const name = asText(candidate.name);
+  const email = asText(candidate.email);
+  const cvText = asText(body.cv_text) || null;
+  const coverLetter = asText(body.cover_letter) || null;
 
   let cv: ApplicationInput["cv"] = null;
   if (isObject(body.cv) && typeof body.cv.base64 === "string") {
     const bytes = new Uint8Array(Buffer.from(body.cv.base64, "base64"));
-    cv = { filename: str(body.cv.filename) || "cv.pdf", mime: str(body.cv.mime), bytes };
+    cv = { filename: asText(body.cv.filename) || "cv.pdf", mime: asText(body.cv.mime), bytes };
   }
 
   const errors = compactErrors({
-    offer: str(body.offer_id) ? undefined : "offer_id is required.",
+    offer: asText(body.offer_id) ? undefined : "offer_id is required.",
     ...validateCandidate(name, email),
     cv: validateCv(cv && { mime: cv.mime, size: cv.bytes.byteLength }, cvText),
     coverLetter: validateCoverLetter(coverLetter),
@@ -98,7 +96,7 @@ export function parseApiApplication(body: unknown): ParseResult<ApplicationInput
   return {
     ok: true,
     value: {
-      offerId: str(body.offer_id),
+      offerId: asText(body.offer_id),
       name: name.trim(),
       email: email.trim(),
       cv,
