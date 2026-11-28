@@ -1,5 +1,6 @@
 // Button primitives: primary (blue-700 with a darker bottom edge) and secondary (white with slate border).
-// `Button` renders <button>, `LinkButton` renders <Link> with identical styling.
+// `Button` renders <button>, `LinkButton` renders <Link> with identical styling;
+// `buttonClassName` exposes the same classes for a plain <a> (external links).
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
@@ -15,6 +16,10 @@ const variants: Record<Variant, string> = {
     "bg-white text-slate-900 border border-slate-300 hover:bg-slate-50",
 };
 
+export function buttonClassName(variant: Variant = "primary", className = ""): string {
+  return `${base} ${variants[variant]} ${className}`.trim();
+}
+
 export function Button({
   variant = "primary",
   className = "",
@@ -22,7 +27,7 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; children: ReactNode }) {
   return (
-    <button className={`${base} ${variants[variant]} ${className}`} {...props}>
+    <button className={buttonClassName(variant, className)} {...props}>
       {children}
     </button>
   );
@@ -40,7 +45,7 @@ export function LinkButton({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={`${base} ${variants[variant]} ${className}`}>
+    <Link href={href} className={buttonClassName(variant, className)}>
       {children}
     </Link>
   );

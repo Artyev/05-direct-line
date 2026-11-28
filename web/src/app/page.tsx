@@ -1,4 +1,4 @@
-// Root: no profile → onboarding, otherwise → experience (Jobs arrives in a later task).
+// Root: no profile → onboarding, otherwise → jobs.
 // The profile read is dynamic, so it runs inside <Suspense> (Cache Components).
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,7 +6,7 @@ import { getProfile } from "@/lib/profile";
 
 async function RedirectByProfile() {
   const profile = await getProfile();
-  redirect(profile ? "/experience" : "/onboarding");
+  redirect(profile ? "/jobs" : "/onboarding");
   return null;
 }
 

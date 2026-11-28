@@ -3,6 +3,7 @@
 // All SQL lives here; all scoring logic lives in matching.ts.
 import { connection } from "next/server";
 import { getDb } from "./db";
+import type { GapOffer } from "./gaps";
 import {
   fullMatch,
   scoreOffer,
@@ -61,7 +62,18 @@ export type JobFilters = {
   city?: string;
   workMode?: string;
   minScore?: number;
-  family?: string;
+  /** "match" (default) ranks by score, "newest" by posting date. */
+  sort?: "match" | "newest";
+};
+
+export type JobSearch = {
+  items: JobMatch[];
+  total: number;
+  /**
+   * Requirements of every offer in the filtered result, aligned with `items` by id.
+   * Handed to gaps.ts so the dashboard needs no second query.
+   */
+  gapOffers: GapOffer[];
 };
 
 type OfferListRow = {
@@ -211,10 +223,6 @@ function buildWhere(prefs: ProfilePrefs, filters: JobFilters): { where: string; 
     args.push(prefs.minSalaryEur);
   }
 
-  if (filters.family) {
-    parts.push("family = ?");
-    args.push(filters.family);
-  }
   if (filters.city) {
     parts.push("city = ?");
     args.push(filters.city);
@@ -234,10 +242,11 @@ function buildWhere(prefs: ProfilePrefs, filters: JobFilters): { where: string; 
   return { where: parts.length > 0 ? `WHERE ${parts.join(" AND ")}` : "", args };
 }
 
-export async function searchJobs(
-  profile: Profile,
-  filters: JobFilters = {},
-): Promise<{ items: JobMatch[]; total: number }> {
+/**
+ * Scores every offer that survives the SQL filters. The family chip filter is applied by the caller
+ * (the dashboard needs the unfiltered set for its counts), so it is deliberately not part of `filters`.
+ */
+export async function searchJobs(profile: Profile, filters: JobFilters = {}): Promise<JobSearch> {
   await connection();
   const { where, args } = buildWhere(profile.prefs, filters);
   const rows = getDb()
@@ -245,17 +254,28 @@ export async function searchJobs(
     .all(...args) as unknown as OfferListRow[];
 
   const items: JobMatch[] = [];
+  const gapOffers: GapOffer[] = [];
   for (const row of rows) {
-    const result = scoreOffer(parseRequirements(row.skills_json), parseLanguages(row.languages_json), profile);
+    const requirements = parseRequirements(row.skills_json);
+    const languages = parseLanguages(row.languages_json);
+    const result = scoreOffer(requirements, languages, profile);
     if (filters.minScore !== undefined && (result.score === null || result.score < filters.minScore)) continue;
     items.push(toJobMatch(row, result));
+    gapOffers.push({ id: row.id, requirements, languages });
   }
 
-  items.sort(
-    (a, b) =>
-      (b.score ?? -1) - (a.score ?? -1) || (b.date_posted ?? "").localeCompare(a.date_posted ?? ""),
-  );
-  return { items, total: items.length };
+  if (filters.sort === "newest") {
+    items.sort(
+      (a, b) => (b.date_posted ?? "").localeCompare(a.date_posted ?? "") || b.id.localeCompare(a.id),
+    );
+  } else {
+    items.sort(
+      (a, b) =>
+        (b.score ?? -1) - (a.score ?? -1) || (b.date_posted ?? "").localeCompare(a.date_posted ?? ""),
+    );
+  }
+
+  return { items, total: items.length, gapOffers };
 }
 
 export async function getJob(id: string, profile: Profile): Promise<JobDetail | null> {

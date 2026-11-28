@@ -54,13 +54,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </Suspense>
       <div className="flex min-h-screen">
         <aside className="hidden w-[210px] shrink-0 flex-col border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex">
-          <Link href="/experience" className="mb-8 flex items-center gap-2">
+          <Link href="/jobs" className="mb-8 flex items-center gap-2">
             <span className="grid size-8 place-items-center rounded-md bg-blue-700 text-white">
               <LogoMark size={18} />
             </span>
             <span className="text-xl font-semibold">Direct Line</span>
           </Link>
-          <SidebarNav />
+          <Suspense fallback={<div className="h-64" />}>
+            <SidebarNav />
+          </Suspense>
           <div className="mt-auto flex flex-col gap-3 pt-6">
             <Link href="/board" className="text-xs text-slate-500 hover:text-slate-900">
               Open JobBoard (simulated portal)
@@ -72,7 +74,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between border-b border-slate-200 bg-white px-9 py-4">
-            <Breadcrumb />
+            <Suspense fallback={<span />}>
+              <Breadcrumb />
+            </Suspense>
             <Suspense fallback={null}>
               <DemoLabel />
             </Suspense>
