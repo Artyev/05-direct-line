@@ -1,11 +1,13 @@
 // Onboarding: three tabbed steps (Sources, Verify experience, Search preferences).
 import { connection } from "next/server";
 import { getProfile } from "@/lib/profile";
+import { listOpenProposals } from "@/lib/proposals";
 import { PageHeader } from "@/components/ui/page-header";
 import { IdentityForm } from "./identity-form";
 import { SourcesStep } from "./sources-step";
 import { PrefsForm } from "./prefs-form";
 import { SkillsManager } from "./skills-manager";
+import { ProposalList } from "./proposal-list";
 
 type Step = 1 | 2 | 3;
 
@@ -27,6 +29,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const sp = await searchParams;
   const step = parseStep(sp.step);
   const profile = await getProfile();
+  const groups = step === 2 ? await listOpenProposals() : [];
 
   return (
     <div>
@@ -64,7 +67,10 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       ) : null}
       {step === 2 ? (
         profile ? (
-          <SkillsManager skills={profile.skills} />
+          <div className="space-y-8">
+            <ProposalList groups={groups} />
+            <SkillsManager skills={profile.skills} />
+          </div>
         ) : (
           <p className="text-sm text-slate-600">Create your profile first.</p>
         )
@@ -79,3 +85,4 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
     </div>
   );
 }
+

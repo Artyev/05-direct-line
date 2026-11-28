@@ -9,6 +9,7 @@ applications — and the **Direct Line** candidate app (onboarding, experience, 
 |---|---|
 | `web/` | Next.js 16 app (TypeScript, Tailwind, built-in `node:sqlite`). JobBoard lives at `/board`, its API at `/api/board/*`. Direct Line lives at `/onboarding` and `/(app)/*`. |
 | `data/board_offers.json.gz` | Seed data: 1 018 IT job offers in Slovakia with verified skills and reality-check flags. |
+| `data/demo/` | **SIMULATED** fixtures for the import flow (demo repository, demo sessions, demo CV). |
 
 ## Run
 
@@ -26,21 +27,46 @@ reloaded automatically when the seed file changes; simulated applications are ke
 All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API; `DL_DB_PATH`, `DL_SEED_PATH` override file locations).
 
 ```bash
-npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, profile validators, source labels
+npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs
 npm run lint       # ESLint
 npm run build      # type check + production build
 ```
+
+## Routes
+
+| Route | What |
+|---|---|
+| `/onboarding?step=1` | Create the profile, pick a source (Git / sessions / resume) |
+| `/onboarding?step=2` | Review skill proposals and confirm what you did yourself |
+| `/onboarding?step=3` | Search preferences |
+| `/onboarding/import/git` | Import a GitHub repository, a local folder, or the demo repository |
+| `/onboarding/import/sessions` | Import Claude Code / Codex `.jsonl` sessions or the demo sessions |
+| `/onboarding/import/resume` | Import a CV PDF or the demo resume |
+| `/experience` | Skills, projects, and the "To review" tab |
+| `/integrations` | Past imports and links to the import pages |
+| `/board` | JobBoard (simulated portal) |
 
 ## Code map (`web/src`)
 
 | File | Responsibility |
 |---|---|
-| `lib/db.ts` | SQLite connection, schema, seeding from `data/board_offers.json.gz` (clear error if the file is missing) |
+| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`), seeding from `data/board_offers.json.gz` |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
 | `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
 | `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
 | `lib/profile-input.ts` | Validators for profile, prefs, skills, projects, manual skills, skill decisions — pure, unit-tested |
+| `lib/proposals.ts` | Imports and skill proposals: storage, grouping, transactional resolution |
+| `lib/llm.ts` | Server-only Perun client (`chatJson`), retries, typed errors |
+| `lib/llm-parse.ts` | Tolerant JSON extraction and verbatim-quote check — pure, unit-tested |
+| `lib/import/types.ts` | `SourceDigest`, `Signal`, text clipping |
+| `lib/import/git-signals.ts` | Data-driven file → skill rules — pure, unit-tested |
+| `lib/import/github.ts` | GitHub REST reader (URL parsing is pure and tested) |
+| `lib/import/local-git.ts` | Local repository reader via `execFile("git", …)` |
+| `lib/import/sessions.ts` | Claude Code / Codex JSONL parser — pure, unit-tested |
+| `lib/import/resume.ts` | CV PDF → text with `unpdf` |
+| `lib/import/extract.ts` | Signals + LLM → validated proposals (injectable LLM) — unit-tested |
+| `lib/import/demo-*.ts` | SIMULATED demo readers (repository, sessions, resume) |
 | `lib/demo-profile.ts` | SIMULATED demo candidate (Alex Kovac) loaded on demand via `loadDemoProfile()` |
 | `lib/families.ts` | Human labels for role families — pure, unit-tested |
 | `lib/source-label.ts` | Formats a skill's source into a short label — pure, unit-tested |
@@ -50,10 +76,14 @@ npm run build      # type check + production build
 | `components/nav.ts` | Single source of truth for the sidebar navigation |
 | `components/icons.tsx` | Inline SVG icons (stroke 1.5, currentColor) |
 | `components/ui/*` | Shared primitives: Button/LinkButton, Card, StatusBadge, PageHeader, Breadcrumb, EmptyState |
-| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/experience` |
-| `app/onboarding/*` | Onboarding: 3 tabbed steps (Sources, Verify experience, Search preferences) |
+| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/experience`, `/integrations` |
+| `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
 | `app/api/board/applications/route.ts` | Mock partner API used by Direct Line |
+
+## Dependencies
+
+Runtime: `next`, `react`, `react-dom`, `unpdf` (CV PDF text extraction, used only on the server).
 
 ## What is real, mocked, simulated
 
@@ -62,6 +92,10 @@ npm run build      # type check + production build
 | Job offers | **Real** public listings from profesia.sk, snapshot 28 Nov 2026; recruiter names, e-mails and phone numbers removed (shown as `[contact removed]`, `[e-mail removed]` …) |
 | Skills and flags per offer | **Measured** — extracted by an LLM (Perun, GLM-5.3) and kept only when the verbatim quote is found in the offer |
 | Candidate profile | **Created by the user**; the demo profile (Alex Kovac) is **SIMULATED** |
+| Git import | **Real** GitHub API / local git; the demo repository is **SIMULATED** |
+| Session import | **Real** file parsing; the demo sessions are **SIMULATED** |
+| Resume import | **Real** PDF text extraction (`unpdf`); the demo resume is **SIMULATED** |
+| Skill proposals | **LLM** (GLM-5.3), quotes verified by code; deterministic file signals are computed without the LLM |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
 | Applications | **Simulated** — stored locally, never sent to employers; every screen says so |
 | Demo candidate (Alex Kovac) | **Simulated** — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
@@ -93,3 +127,4 @@ match score passed the candidate's threshold).
 The scraper and LLM pipeline live outside this repository (hackathon workspace `market/`):
 profesia.sk IT category → requirement extraction with verbatim evidence → market statistics and offer flags →
 `export_board_data.py` writes `data/board_offers.json.gz` here.
+

@@ -1,11 +1,13 @@
 // My experience: skills table + verify panel, projects list, and the manual add form (?add=1).
 import { connection } from "next/server";
 import { getProfile, listProjects, type ProfileSkillRow } from "@/lib/profile";
+import { listOpenProposals } from "@/lib/proposals";
 import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { sourceLabel } from "@/lib/source-label";
+import { ProposalList } from "@/app/onboarding/proposal-list";
 import { SkillPanel } from "./skill-panel";
 import { ManualSkillForm } from "./manual-skill-form";
 import { ProjectList } from "./project-list";
@@ -29,6 +31,7 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
   const profile = await getProfile();
   if (!profile) return null;
   const projects = await listProjects();
+  const groups = parseTab(sp.tab) === "review" ? await listOpenProposals() : [];
 
   const tab = parseTab(sp.tab);
   const addOpen = sp.add === "1";
@@ -41,7 +44,7 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
   const counts: Record<Tab, number> = {
     skills: skills.length,
     projects: projects.length,
-    review: toReview.length,
+    review: toReview.length + groups.reduce((sum, group) => sum + group.proposals.length, 0),
   };
 
   const visibleSkills: ProfileSkillRow[] = tab === "review" ? toReview : skills;
@@ -81,29 +84,35 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
         })}
       </nav>
 
-      {tab === "projects" ? (
+      {tab === "review" ? (
+        <div className="space-y-8">
+          <ProposalList groups={groups} />
+          {toReview.length > 0 ? (
+            <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+              <SkillsTable skills={toReview} selectedKey={selectedKey} tab={tab} />
+              <SkillPanel skill={selected} />
+            </div>
+          ) : null}
+        </div>
+      ) : tab === "projects" ? (
         projects.length === 0 ? (
           <EmptyState title="No projects yet" description="Projects appear here after you connect a source." />
         ) : (
           <ProjectList projects={projects} />
         )
       ) : visibleSkills.length === 0 ? (
-        tab === "review" ? (
-          <EmptyState title="Nothing to review" description="Every skill has been verified or dismissed." />
-        ) : (
-          <EmptyState
-            title="No skills yet"
-            description="Add a skill by hand or connect a source to import them."
-            actions={
-              <>
-                <LinkButton href="/experience?add=1">Add experience</LinkButton>
-                <LinkButton href="/onboarding?step=1" variant="secondary">
-                  Connect sources
-                </LinkButton>
-              </>
-            }
-          />
-        )
+        <EmptyState
+          title="No skills yet"
+          description="Add a skill by hand or connect a source to import them."
+          actions={
+            <>
+              <LinkButton href="/experience?add=1">Add experience</LinkButton>
+              <LinkButton href="/onboarding?step=1" variant="secondary">
+                Connect sources
+              </LinkButton>
+            </>
+          }
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <SkillsTable skills={visibleSkills} selectedKey={selectedKey} tab={tab} />
@@ -158,3 +167,4 @@ function SkillsTable({
     </div>
   );
 }
+

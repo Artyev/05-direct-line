@@ -1,0 +1,11 @@
+{"type":"user","message":{"role":"user","content":"Our catalog endpoint is slow. Can you help me speed up the PostgreSQL queries?"}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Let's look at the query plan first."},{"type":"tool_use","name":"Bash","input":{"command":"psql -c \"EXPLAIN ANALYZE SELECT * FROM catalog WHERE name LIKE '%phone%'\""}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Seq Scan on catalog (cost=0.00..431.00 rows=1 width=64) (actual time=0.021..38.114 rows=1 loops=1)"}]}}
+{"type":"user","message":{"role":"user","content":"Here are the EXPLAIN results: Seq Scan on catalog, 38 ms. It should use the index."}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"The LIKE pattern prevents the index. Let me rewrite the query."},{"type":"tool_use","name":"Edit","input":{"file_path":"src/main/java/sk/alexk/partner/CatalogRepository.java","old_string":"WHERE name LIKE ?","new_string":"WHERE lower(name) LIKE lower(?)"}}]}}
+{"type":"user","message":{"role":"user","content":"Good, that helped. Now can you add a covering index?"}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"src/main/resources/db/migration/V2__catalog_index.sql","content":"CREATE INDEX catalog_lower_name_idx ON catalog (lower(name));"}}]}}
+{"type":"user","message":{"role":"user","content":"Thanks. I'll run the migration myself and check the timing again."}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Sounds good. Re-run EXPLAIN ANALYZE afterwards."}]}}
+{"type":"summary","summary":"Optimising slow PostgreSQL catalog queries"}
+

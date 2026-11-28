@@ -1,0 +1,16 @@
+abc1234 alex-k: Add catalog endpoint validation
+def5678 alex-k: Wire PostgreSQL datasource
+aaa1111 alex-k: Add Flyway migration for catalog
+bbb2222 alex-k: Fix null price handling
+ccc3333 alex-k: Add integration test for catalog
+ddd4444 alex-k: Configure CI workflow
+eee5555 alex-k: Add Dockerfile for the service
+fff6666 alex-k: Refactor repository layer
+ggg7777 alex-k: Add pagination to catalog list
+hhh8888 alex-k: Handle duplicate SKU error
+iii9999 alex-k: Add health endpoint
+jjj0000 alex-k: Update Spring Boot to 3.2
+kkk1212 alex-k: Add request logging
+lll3434 alex-k: Fix timezone bug in timestamps
+mmm5656 alex-k: Document the API in README
+
