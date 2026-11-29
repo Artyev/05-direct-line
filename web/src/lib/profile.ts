@@ -240,6 +240,8 @@ export function resetProfile(): void {
     DELETE FROM application_events; DELETE FROM dl_applications; DELETE FROM resumes;
     DELETE FROM skill_proposals; DELETE FROM imports; DELETE FROM weekly_goals; DELETE FROM interview_messages;
     DELETE FROM profile_skills; DELETE FROM projects; DELETE FROM profile;
+    DELETE FROM application_snapshots; DELETE FROM inbox_emails;
+    DELETE FROM settings WHERE key IN ('email_connected', 'email_synced_at', 'email_sync_count', 'cohort_opt_in');
   `);
 }
 
