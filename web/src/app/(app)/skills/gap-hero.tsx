@@ -1,5 +1,6 @@
 // Blue hero card for the selected gap: what it is, where to start, and what verifying it would change.
 // The amber variant covers the FigJam idea "can't" ≠ "can, but it isn't visible".
+import Link from "next/link";
 import type { SkillGap } from "@/lib/gaps";
 import type { SkillGuide } from "@/lib/skill-guide";
 import { LinkButton } from "@/components/ui/button";
@@ -93,11 +94,18 @@ export function GapHero({
         </div>
       </dl>
 
-      {guide ? (
-        <p className="mt-4 text-xs text-slate-600">
-          Difficulty: <span className="font-medium text-slate-900">{guide.difficulty}</span>
-        </p>
-      ) : null}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        {guide ? (
+          <p className="text-xs text-slate-600">
+            Difficulty: <span className="font-medium text-slate-900">{guide.difficulty}</span>
+          </p>
+        ) : (
+          <span />
+        )}
+        <Link href="/goals" className="text-sm font-medium text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-500">
+          Turn this into a weekly goal →
+        </Link>
+      </div>
     </section>
   );
 }

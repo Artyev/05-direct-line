@@ -7,6 +7,7 @@ import {
   ReceiptIcon,
   SendIcon,
   SparklesIcon,
+  TargetIcon,
   UserIcon,
 } from "@/components/icons";
 
@@ -20,6 +21,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/jobs", label: "Jobs", icon: BriefcaseIcon, enabled: true },
   { href: "/skills", label: "Skill gaps", icon: SparklesIcon, enabled: true },
+  { href: "/goals", label: "Weekly goals", icon: TargetIcon, enabled: true },
   { href: "/resume", label: "Resume", icon: DocumentIcon, enabled: true },
   { href: "/experience", label: "My experience", icon: UserIcon, enabled: true },
   { href: "/applications", label: "Applications", icon: SendIcon, enabled: true },

@@ -8,6 +8,7 @@ import { chatJson } from "./llm";
 import type { ReqMatch } from "./matching";
 import type { Profile } from "./profile";
 import { relevantSkillFacts, type Fact } from "./resume-facts";
+import type { LeftOutProject } from "./resume-relevance";
 import { coveredKeys, skillKey } from "./skills";
 import { collapseWhitespace, isObject } from "./value";
 
@@ -27,6 +28,8 @@ export type ResumeDraft = {
   coverLetter: { language: "sk" | "en"; text: string };
   removed: RemovedLine[];
   generator: "ai" | "template";
+  /** Projects not used for this job (resume-relevance.ts). Optional: drafts stored before tailoring lack it. */
+  leftOutProjects?: LeftOutProject[];
 };
 
 export type JobForDraft = {
@@ -241,6 +244,7 @@ export function checkDraft(
     coverLetter: { language: draft.coverLetter.language, text: letter.text },
     removed,
     generator: draft.generator,
+    leftOutProjects: draft.leftOutProjects ?? [],
   };
 }
 
@@ -368,11 +372,12 @@ function fromRaw(
   profile: Profile,
   relevantSkillKeys: string[],
 ): ResumeDraft {
-  const projectFacts = new Map(facts.filter((fact) => fact.kind === "project").map((fact) => [fact.id, fact]));
-  const projects: DraftProject[] = raw.projects.flatMap((project) => {
-    const fact = projectFacts.get(project.factId);
-    if (!fact) return [];
-    return [{ factId: project.factId, name: fact.name ?? fact.text, url: fact.url ?? null, bullets: project.bullets }];
+  const projectFacts = facts.filter((fact) => fact.kind === "project");
+  // Facts are already in relevance order (resume-relevance.ts), so the resume keeps that order whatever the LLM did.
+  const projects: DraftProject[] = projectFacts.flatMap((fact) => {
+    const project = raw.projects.find((item) => item.factId === fact.id);
+    if (!project) return [];
+    return [{ factId: fact.id, name: fact.name ?? fact.text, url: fact.url ?? null, bullets: project.bullets }];
   });
   const draft: ResumeDraft = {
     headline: raw.headline,
@@ -419,7 +424,8 @@ ${JSON.stringify({ headline: draft.headline, summary: draft.summary, projects: d
 Instruction: ${instruction}`;
   const result = await llm(SYSTEM_PROMPT, user, validateRaw);
   if (!result.ok) return null;
-  return fromRaw(result.value as RawDraft, language, facts, job, profile, relevantSkillKeys);
+  const edited = fromRaw(result.value as RawDraft, language, facts, job, profile, relevantSkillKeys);
+  return { ...edited, leftOutProjects: draft.leftOutProjects ?? [] };
 }
 
 /** Word count used by the UI to warn when the cover letter exceeds the limit. */

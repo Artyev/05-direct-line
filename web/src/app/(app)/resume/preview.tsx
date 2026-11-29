@@ -68,6 +68,12 @@ export function Preview({
             </ul>
           </div>
         ))}
+        {draft.leftOutProjects && draft.leftOutProjects.length > 0 ? (
+          <p className="mt-3 text-xs text-slate-500">
+            Left out for this job:{" "}
+            {draft.leftOutProjects.map((project) => `${project.name} — ${project.reason}`).join("; ")}
+          </p>
+        ) : null}
       </section>
 
       <section>

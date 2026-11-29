@@ -238,7 +238,7 @@ export function resetProfile(): void {
   // may leak into the next one). JobBoard's own records (board_applications) stay — the portal owns them.
   getDb().exec(`
     DELETE FROM application_events; DELETE FROM dl_applications; DELETE FROM resumes;
-    DELETE FROM skill_proposals; DELETE FROM imports;
+    DELETE FROM skill_proposals; DELETE FROM imports; DELETE FROM weekly_goals;
     DELETE FROM profile_skills; DELETE FROM projects; DELETE FROM profile;
   `);
 }

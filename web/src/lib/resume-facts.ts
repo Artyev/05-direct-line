@@ -5,9 +5,12 @@
 //  - only skills with status "verified" or "partial" become facts; needs_review and no_experience never do;
 //  - a project's URL is included only when the repository is public (private repos never get a link);
 //  - relevantSkillKeys = skills the job asks for that the profile covers (must before nice),
-//    followed by the remaining verified/partial skills.
+//    followed by the remaining verified/partial skills;
+//  - project facts are ranked by relevance to the job (resume-relevance.ts): only the kept projects become facts,
+//    in relevance order, and the others are returned as leftOutProjects (shown to the user, never to the LLM).
 import type { ReqMatch } from "./matching";
 import type { Profile, Project } from "./profile";
+import { rankProjectsForJob, type LeftOutProject } from "./resume-relevance";
 import { sourceLabel } from "./source-label";
 import { skillKey } from "./skills";
 import { collapseWhitespace } from "./value";
@@ -30,7 +33,7 @@ export type Fact = {
 
 export type JobForFacts = { requirements: ReqMatch[] };
 
-export type FactsResult = { facts: Fact[]; relevantSkillKeys: string[] };
+export type FactsResult = { facts: Fact[]; relevantSkillKeys: string[]; leftOutProjects: LeftOutProject[] };
 
 const COVERED: ReadonlySet<string> = new Set(["verified", "partial"]);
 
@@ -95,11 +98,11 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
     }
   }
 
-  for (const project of projects) {
+  const projectFacts = projects.map((project): Fact => {
     const description = collapseWhitespace(project.description);
     const url = project.isPublic ? collapseWhitespace(project.url) || null : null;
     const text = description ? `${project.name} — ${description}` : project.name;
-    facts.push({
+    return {
       id: `p:${project.id}`,
       kind: "project",
       text,
@@ -107,8 +110,14 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
       url,
       strength: project.verified ? "verified" : "partial",
       source: url ? `Repository · ${url}` : "Your projects",
-    });
-  }
+    };
+  });
+  const ranking = rankProjectsForJob(
+    projectFacts,
+    facts.filter((fact) => fact.kind === "skill"),
+    job.requirements,
+  );
+  facts.push(...ranking.kept);
 
   const relevant: string[] = [];
   const seen = new Set<string>();
@@ -123,7 +132,7 @@ export function buildFacts(profile: Profile, projects: Project[], job: JobForFac
     relevant.push(skill.key);
   }
 
-  return { facts, relevantSkillKeys: relevant };
+  return { facts, relevantSkillKeys: relevant, leftOutProjects: ranking.leftOut };
 }
 
 /** The skill facts in relevance order, ready for the resume's skills list (built by code, never by the LLM). */
