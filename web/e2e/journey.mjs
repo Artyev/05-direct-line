@@ -106,6 +106,12 @@ await step("approve & send to JobBoard (mock portal API)", async () => {
     await send.click();
     await page.waitForURL(/applications/, { timeout: 30_000 });
   }
+  // The URL changes before the streamed page replaces its loading state, so wait for the content itself.
+  await page
+    .waitForFunction(() => /Awaiting reply|Interview|Rejected|Sent on/.test(document.body.innerText), null, {
+      timeout: 15_000,
+    })
+    .catch(() => {});
   expectText(await text(), /Awaiting reply|Interview|Rejected|Sent on/, "the sent application");
   const board = await page.request.get(`${BASE}/api/board/applications?offer_id=${offerId}`);
   const body = await board.json();

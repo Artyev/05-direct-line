@@ -66,7 +66,7 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
    - "0 unverified claims · N lines traced to your sources"; **Show evidence** displays the source of each line.
    - "Left out for this job: Image classifier, Route planner" shows that unrelated ML work stays out.
    - The cover letter is in Slovak for a Slovak offer.
-   - "From your past applications" under the job picker brings slide 8's "what to try next" into the next draft.
+   - "From your past applications" next to Generate brings slide 8's "what to try next" into the next draft.
    - Optional: type "I configured Docker containers" into the summary and click **Save**. It is removed with "Docker
      is not verified in your profile".
 5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply:
