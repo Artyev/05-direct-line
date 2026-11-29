@@ -1,5 +1,5 @@
 // Auto mode card on /applications. Shows the threshold and how many jobs qualify, then runs autoSendAction.
-// Client component: useActionState over the Server Action; the offer ids travel in a hidden field.
+// Client component: useActionState over the Server Action, which recomputes the qualifying jobs itself.
 "use client";
 
 import { useActionState } from "react";
@@ -31,7 +31,6 @@ export function AutoModeCard({
         {candidates.length === 1 ? "1 job qualifies" : `${candidates.length} jobs qualify`} and {candidates.length === 1 ? "has" : "have"} no application yet.
       </p>
       <form action={formAction} className="mt-3 space-y-2">
-        <input type="hidden" name="offerIds" value={candidates.slice(0, 5).map((job) => job.id).join(",")} />
         <Button type="submit" disabled={pending || candidates.length === 0}>
           {pending ? "Sending…" : "Prepare & send (max 5)"}
         </Button>
@@ -48,7 +47,7 @@ export function AutoModeCard({
         <ul className="mt-2 space-y-1 text-xs">
           {state.items.map((item) => (
             <li key={item.offerId} className={item.ok ? "text-green-700" : "text-red-700"}>
-              {item.offerId} — {item.message}
+              {item.title} — {item.message}
             </li>
           ))}
         </ul>

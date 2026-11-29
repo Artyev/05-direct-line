@@ -140,6 +140,17 @@ export function saveUpdate(update: PendingUpdate): SaveResult {
   return { ok: true, undo: { proposalId: null, skillKey: key, skillName: update.skill, before } };
 }
 
+/** Slack between saving a skill and storing the "Saved" message (same request, a few ms apart). */
+const SAVE_SLACK_MS = 5_000;
+
+/** True when `updatedAt` is clearly later than the message that recorded the save. Unparseable dates never block. */
+export function changedAfter(updatedAt: string, messageAt: string): boolean {
+  const updated = Date.parse(updatedAt);
+  const saved = Date.parse(messageAt);
+  if (Number.isNaN(updated) || Number.isNaN(saved)) return false;
+  return updated - saved > SAVE_SLACK_MS;
+}
+
 export type UndoResult = { ok: true; skillName: string } | { ok: false; error: string };
 
 /** Restores the state before a save, in one transaction: reopen the proposal, put back (or remove) the skill row. */
@@ -149,6 +160,14 @@ export function undoSave(messageId: number): UndoResult {
   if (!message || message.meta.type !== "saved") return { ok: false, error: "There is nothing to undo here." };
   if (message.meta.undone) return { ok: false, error: "This save was already undone." };
   const { undo } = message.meta;
+  // Undo restores a before-snapshot; if the skill changed after this answer (e.g. on My experience), restoring
+  // would silently overwrite that newer decision, so it is refused instead.
+  const current = db.prepare("SELECT updated_at FROM profile_skills WHERE skill_key = ?").get(undo.skillKey) as
+    | { updated_at: string }
+    | undefined;
+  if (current && changedAfter(current.updated_at, message.createdAt)) {
+    return { ok: false, error: `${undo.skillName} was changed after this answer. Change it on My experience instead.` };
+  }
 
   db.exec("BEGIN");
   try {

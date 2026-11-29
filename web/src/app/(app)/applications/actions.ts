@@ -3,9 +3,12 @@
 // Server Actions for /applications: simulate employer replies and run Auto mode (prepare & send up to 5).
 // Replies are SIMULATED (deterministic, see lib/simulated-replies.ts); sends go to the JobBoard MOCK API.
 import { revalidatePath } from "next/cache";
-import { addReply, listOpenApplications, simulatedWeeks } from "@/lib/applications";
+import { addReply, listApplications, listOpenApplications, simulatedWeeks } from "@/lib/applications";
+import { autoCandidates, autoSendBlocker, MAX_AUTO_SENDS } from "@/lib/auto-send";
+import { searchJobs } from "@/lib/jobs";
 import { getProfile } from "@/lib/profile";
 import { buildAndSaveResume } from "@/lib/resume-build";
+import { getResume } from "@/lib/resumes";
 import { sendApplication } from "@/lib/send-application";
 import { simulateReply } from "@/lib/simulated-replies";
 
@@ -14,8 +17,6 @@ export type ApplicationsActionResult = { ok: boolean; message?: string };
 export type AutoSendItem = { offerId: string; title: string; score: number | null; ok: boolean; message: string };
 
 export type AutoSendResult = { ok: boolean; message?: string; items: AutoSendItem[] };
-
-const MAX_AUTO_SENDS = 5;
 
 /** Plays one SIMULATED week: every open application gets one event (a reply or "no reply yet"). */
 export async function simulateRepliesAction(): Promise<ApplicationsActionResult> {
@@ -46,32 +47,36 @@ export async function simulateRepliesAction(): Promise<ApplicationsActionResult>
 }
 
 /**
- * Auto mode: for each qualifying offer (score ≥ threshold, no application yet), sequentially
- * build facts → draftResume → saveResume → sendApplication(id, "auto"). Reports every outcome.
+ * Auto mode: the server recomputes the qualifying jobs (score ≥ threshold, no application yet, best first, max 5)
+ * — ids posted by the browser are never trusted. A resume the person already edited is sent as it is;
+ * otherwise a fresh one is drafted from verified facts. Every outcome is reported with the job title.
  */
-export async function autoSendAction(_prev: AutoSendResult, formData: FormData): Promise<AutoSendResult> {
+export async function autoSendAction(): Promise<AutoSendResult> {
   const profile = await getProfile();
   if (!profile) return { ok: false, message: "Create your profile first.", items: [] };
   if (profile.prefs.sendMode !== "auto") {
     return { ok: false, message: "Auto mode is off — switch it on in Preferences.", items: [] };
   }
+  const blocker = autoSendBlocker(profile);
+  if (blocker) return { ok: false, message: blocker, items: [] };
 
-  const raw = formData.get("offerIds");
-  const offerIds = typeof raw === "string" ? raw.split(",").map((id) => id.trim()).filter(Boolean) : [];
-  if (offerIds.length === 0) return { ok: false, message: "Nothing to send.", items: [] };
+  const [search, applications] = await Promise.all([searchJobs(profile), listApplications()]);
+  const sent = new Set(applications.map((application) => application.offerId));
+  const candidates = autoCandidates(search.items, profile.prefs.autoThreshold, sent, MAX_AUTO_SENDS);
+  if (candidates.length === 0) return { ok: false, message: "No job qualifies right now.", items: [] };
 
   const items: AutoSendItem[] = [];
-  for (const offerId of offerIds.slice(0, MAX_AUTO_SENDS)) {
-    const draft = await buildAndSaveResume(offerId);
-    if (!draft) {
-      items.push({ offerId, title: offerId, score: null, ok: false, message: "Offer or profile not found." });
+  for (const job of candidates) {
+    const ready = (await getResume(job.id)) ?? (await buildAndSaveResume(job.id));
+    if (!ready) {
+      items.push({ offerId: job.id, title: job.title, score: job.score, ok: false, message: "Offer or profile not found." });
       continue;
     }
-    const result = await sendApplication(offerId, "auto");
+    const result = await sendApplication(job.id, "auto");
     items.push({
-      offerId,
-      title: offerId,
-      score: null,
+      offerId: job.id,
+      title: job.title,
+      score: job.score,
       ok: result.ok,
       message: result.ok ? "Sent to JobBoard (SIMULATED portal)." : result.error,
     });
@@ -80,11 +85,12 @@ export async function autoSendAction(_prev: AutoSendResult, formData: FormData):
   revalidatePath("/applications");
   revalidatePath("/receipt");
   revalidatePath("/resume");
-  const sent = items.filter((item) => item.ok).length;
+  revalidatePath("/jobs");
+  const sentCount = items.filter((item) => item.ok).length;
   return {
     ok: true,
-    message: sent > 0 ? `${sent} application(s) sent automatically.` : "Nothing was sent.",
+    message:
+      sentCount === 0 ? "Nothing was sent." : sentCount === 1 ? "1 application sent automatically." : `${sentCount} applications sent automatically.`,
     items,
   };
 }
-

@@ -13,6 +13,7 @@ import {
   listApplicationsWithEvents,
   type ApplicationStatus,
 } from "@/lib/applications";
+import { autoCandidates, type AutoJob } from "@/lib/auto-send";
 import { planInbox } from "@/lib/email-match";
 import { formatDateTime } from "@/lib/format";
 import { listInboxEmails } from "@/lib/inbox";
@@ -54,13 +55,11 @@ async function ApplicationsBody({
     getProfile(),
   ]);
 
-  let autoCandidates: { id: string; title: string; score: number | null }[] = [];
+  let autoJobs: AutoJob[] = [];
   if (profile?.prefs.sendMode === "auto") {
     const search = await searchJobs(profile);
     const sentOffers = new Set(all.map((row) => row.offerId));
-    autoCandidates = search.items
-      .filter((job) => (job.score ?? -1) >= profile.prefs.autoThreshold && !sentOffers.has(job.id))
-      .map((job) => ({ id: job.id, title: job.title, score: job.score }));
+    autoJobs = autoCandidates(search.items, profile.prefs.autoThreshold, sentOffers);
   }
 
   const connected = settings.email_connected === "1";
@@ -95,7 +94,7 @@ async function ApplicationsBody({
         <AutoModeCard
           enabled={profile.prefs.sendMode === "auto"}
           threshold={profile.prefs.autoThreshold}
-          candidates={autoCandidates}
+          candidates={autoJobs}
         />
       ) : null}
 
