@@ -5,7 +5,6 @@ import {
   ChatBubbleIcon,
   DocumentIcon,
   PlugIcon,
-  ReceiptIcon,
   SendIcon,
   SparklesIcon,
   TargetIcon,
@@ -27,7 +26,6 @@ export const NAV: NavItem[] = [
   { href: "/experience", label: "My experience", icon: UserIcon, enabled: true },
   { href: "/interview", label: "Interview", icon: ChatBubbleIcon, enabled: true },
   { href: "/applications", label: "Applications", icon: SendIcon, enabled: true },
-  { href: "/receipt", label: "Hassle Receipt", icon: ReceiptIcon, enabled: true },
 ];
 
 export const INTEGRATIONS_ITEM: NavItem = {

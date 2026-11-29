@@ -21,7 +21,7 @@ Say: "We're Direct Line, and this is JobMaxxer: a better way to apply for your f
 Say: "The student already has coursework, side projects and repositories. JobMaxxer turns that work into evidence."
 
 ## Slide 3 — The work adds up
-`/receipt`, top row: **10–30 min** per application (team estimate), **102 days** to a first offer (Huntr Q3 2026,
+Open `/receipt` (not in the menu; type the URL), top row: **10–30 min** per application (team estimate), **102 days** to a first offer (Huntr Q3 2026,
 667 users), **10–100 hours** over a search (illustrative: 60–200 applications). Each number shows its label and
 source.
 
