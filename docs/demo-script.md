@@ -1,7 +1,25 @@
 # JobMaxxer demo, slide by slide
 
-For whoever presents the JobMaxxer pitch (`JobMaxxer - Glass Pitch.pptx`, 8 slides) live or records it. Each slide
-lists what to show in the app and what to say. The whole demo takes about 6 minutes.
+For whoever presents the JobMaxxer pitch live or records it. Each slide lists what to show in the app and what to
+say. The whole demo takes about 6 minutes.
+
+## The deck with demo slides (16 slides)
+`JobMaxxer - Glass Pitch (demo).pptx` (team workspace, not in the repo) is the 8-slide pitch plus 8 slides in the same
+style; speaker notes are on every new slide. The sections below keep the numbering of the original 8 slides.
+
+| Demo deck | Content | Time | Priority |
+|---|---|---|---|
+| 1–4 | Title, the student, the work adds up, every vacancy needs a different CV | 1.5 min | key |
+| 5 | How students cope today: manual portals, ChatGPT copy-paste, DIY AI agents; the mentors' Profesia point | 40 s | key |
+| 6–7 | How we solve it, one verified profile powers the search | 1 min | key |
+| 8 | Before → after: from manual search to a search that runs itself | 40 s | key |
+| 9–12 | Live demo 1–4: profile/interview, job explained, CV with zero unverified claims, daily search. Screenshots are the fallback if the live demo fails | 3 min | key |
+| 13–14 | Skill gaps, weekly goals, inbox, learning from past applications | 1 min | optional: one sentence when short on time |
+| 15 | Hassle Receipt (manual steps, active time, re-entry, review; each figure measured / estimated / simulated) | 40 s | key (required by the brief) |
+| 16 | What is real, simulated and human; non-ideal cases; mentor feedback | 30 s | key |
+
+Show live: the interview (Kubernetes: "the AI wrote it, I only ran it" → partial), one job detail, Generate resume +
+the Docker claim check, Run now → report. Everything else is mentioned, not clicked.
 
 ## Before you start (2 minutes, off stage)
 1. `cd web && npm run dev`, then open http://localhost:3000. `PERUN_APP_KEY` in `web/.env.local` turns on the AI parts
