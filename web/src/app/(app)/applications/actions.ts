@@ -53,7 +53,7 @@ export async function autoSendAction(_prev: AutoSendResult, formData: FormData):
   const profile = await getProfile();
   if (!profile) return { ok: false, message: "Create your profile first.", items: [] };
   if (profile.prefs.sendMode !== "auto") {
-    return { ok: false, message: "Auto mode is off — change it in Search preferences.", items: [] };
+    return { ok: false, message: "Auto mode is off — switch it on in Preferences.", items: [] };
   }
 
   const raw = formData.get("offerIds");

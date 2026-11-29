@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { getProfile } from "@/lib/profile";
-import { MobileNav, SidebarNav } from "@/components/sidebar-nav";
+import { MobileNav, SectionTabs, SidebarNav } from "@/components/sidebar-nav";
 import { ProfileChip } from "@/components/profile-chip";
 import { BrandMark } from "@/components/brand-mark";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -87,7 +87,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <MobileNav />
           </Suspense>
-          <main className="mx-auto w-full max-w-[1160px] px-4 py-6 md:px-9 md:py-9">{children}</main>
+          <main className="mx-auto w-full max-w-[1160px] px-4 py-6 md:px-9 md:py-9">
+            <Suspense fallback={null}>
+              <SectionTabs />
+            </Suspense>
+            {children}
+          </main>
         </div>
       </div>
     </div>

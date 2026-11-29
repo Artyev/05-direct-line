@@ -8,7 +8,7 @@ import { loadDemoStory } from "@/lib/demo-story";
 import { validatePrefs, validateProfileIdentity } from "@/lib/profile-input";
 import { formText } from "@/lib/value";
 import { parseSearchTime } from "@/lib/daily-search";
-import { setSetting } from "@/lib/settings";
+import { deleteSetting, setSetting } from "@/lib/settings";
 
 export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
@@ -70,7 +70,10 @@ export async function savePrefsAction(_prev: ActionResult, formData: FormData): 
   saveProfilePrefs(parsed.value);
   setSetting("search_time", searchTime);
   setSetting("search_enabled", formData.get("searchEnabled") === "on" ? "1" : "0");
-  revalidatePath("/onboarding");
-  revalidatePath("/experience");
-  redirect("/experience");
+  if (formData.get("cohortOptIn") === "on") setSetting("cohort_opt_in", "1");
+  else deleteSetting("cohort_opt_in");
+  for (const path of ["/onboarding", "/preferences", "/jobs", "/skills", "/applications", "/resume"]) revalidatePath(path);
+  // Onboarding continues to the result of the preferences (the matching jobs); /preferences stays put.
+  if (formText(formData, "context") === "onboarding") redirect("/jobs");
+  return { ok: true, message: "Preferences saved. Jobs are re-ranked with them." };
 }

@@ -83,6 +83,8 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       {step === 3 ? (
         profile ? (
           <PrefsForm
+            context="onboarding"
+            cohortOptIn={settings.cohort_opt_in === "1"}
             prefs={profile.prefs}
             search={{
               enabled: settings.search_enabled !== "0",

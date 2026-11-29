@@ -1,7 +1,8 @@
 "use client";
 
-// Step 3: search preferences form.
-import { useActionState } from "react";
+// Search preferences form, shared by onboarding step 3 ("Continue to jobs") and /preferences ("Save").
+// Grouped into what jobs, how to apply, daily search and privacy; rarely used options are disclosed on demand.
+import { useActionState, useState } from "react";
 import type { ProfilePrefs } from "@/lib/profile";
 import { FAMILIES, type Family } from "@/lib/profile-input";
 import { FAMILY_LABELS } from "@/lib/families";
@@ -17,143 +18,173 @@ const WORK_MODE_LABELS: Record<ProfilePrefs["workModes"][number], string> = {
   onsite: "On-site",
 };
 
-export function PrefsForm({ prefs, search }: { prefs: ProfilePrefs; search: { enabled: boolean; time: string } }) {
+/** Roles most junior IT students look for; the rest sit behind "More roles". */
+const COMMON_FAMILIES: Family[] = ["backend", "frontend", "fullstack", "mobile", "devops_cloud", "data_ai_ml"];
+
+const INPUT =
+  "mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200";
+
+export type PrefsFormProps = {
+  prefs: ProfilePrefs;
+  search: { enabled: boolean; time: string };
+  cohortOptIn: boolean;
+  /** onboarding: saving continues to Jobs; settings: saving stays on the page. */
+  context: "onboarding" | "settings";
+};
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="mt-1 text-xs text-red-700">{message}</p> : null;
+}
+
+function FamilyCheckbox({ family, checked }: { family: Family; checked: boolean }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="families" value={family} defaultChecked={checked} />
+      {FAMILY_LABELS[family]}
+    </label>
+  );
+}
+
+export function PrefsForm({ prefs, search, cohortOptIn, context }: PrefsFormProps) {
   const [state, formAction, pending] = useActionState(savePrefsAction, INITIAL);
+  const [mode, setMode] = useState(prefs.sendMode);
+  const otherFamilies = FAMILIES.filter((family) => !COMMON_FAMILIES.includes(family));
+  const otherSelected = otherFamilies.some((family) => prefs.families.includes(family));
 
   return (
-    <Card>
-      <form action={formAction} className="space-y-6">
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-900">Role families</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {FAMILIES.map((family: Family) => (
-              <label key={family} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="families"
-                  value={family}
-                  defaultChecked={prefs.families.includes(family)}
-                />
-                {FAMILY_LABELS[family]}
-              </label>
+    <form action={formAction} className="space-y-6">
+      <input type="hidden" name="context" value={context} />
+
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900">What jobs</h2>
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium text-slate-900">Roles</legend>
+          <p className="text-xs text-slate-500">Leave all empty to see every role.</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {COMMON_FAMILIES.map((family) => (
+              <FamilyCheckbox key={family} family={family} checked={prefs.families.includes(family)} />
             ))}
           </div>
-          {state.errors?.families ? <p className="mt-1 text-xs text-red-700">{state.errors.families}</p> : null}
+          <details className="mt-2" open={otherSelected}>
+            <summary className="cursor-pointer text-sm text-blue-700">More roles</summary>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {otherFamilies.map((family) => (
+                <FamilyCheckbox key={family} family={family} checked={prefs.families.includes(family)} />
+              ))}
+            </div>
+          </details>
+          <FieldError message={state.errors?.families} />
         </fieldset>
 
-        <div>
-          <label htmlFor="cities" className="block text-sm font-semibold text-slate-900">
-            Cities (comma-separated)
-          </label>
-          <input
-            id="cities"
-            name="cities"
-            defaultValue={prefs.cities.join(", ")}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-          {state.errors?.cities ? <p className="mt-1 text-xs text-red-700">{state.errors.cities}</p> : null}
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="cities" className="block text-sm font-medium text-slate-900">
+              Cities
+            </label>
+            <input id="cities" name="cities" defaultValue={prefs.cities.join(", ")} placeholder="e.g. Bratislava, Košice" className={`${INPUT} w-full`} />
+            <p className="mt-1 text-xs text-slate-500">Separate with commas. Remote jobs are always included.</p>
+            <FieldError message={state.errors?.cities} />
+          </div>
+          <div>
+            <label htmlFor="minSalaryEur" className="block text-sm font-medium text-slate-900">
+              Minimum salary (€ / month)
+            </label>
+            <input id="minSalaryEur" name="minSalaryEur" type="number" min={0} max={20000} defaultValue={prefs.minSalaryEur ?? ""} className={`${INPUT} w-40`} />
+            <p className="mt-1 text-xs text-slate-500">Jobs without a salary are still shown.</p>
+            <FieldError message={state.errors?.minSalaryEur} />
+          </div>
         </div>
 
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-900">Work modes</legend>
+        <fieldset className="mt-5">
+          <legend className="text-sm font-medium text-slate-900">Work mode</legend>
           <div className="mt-2 flex flex-wrap gap-4">
-            {(Object.keys(WORK_MODE_LABELS) as ProfilePrefs["workModes"][number][]).map((mode) => (
-              <label key={mode} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="workModes"
-                  value={mode}
-                  defaultChecked={prefs.workModes.includes(mode)}
-                />
-                {WORK_MODE_LABELS[mode]}
+            {(Object.keys(WORK_MODE_LABELS) as ProfilePrefs["workModes"][number][]).map((workMode) => (
+              <label key={workMode} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="workModes" value={workMode} defaultChecked={prefs.workModes.includes(workMode)} />
+                {WORK_MODE_LABELS[workMode]}
               </label>
             ))}
           </div>
-          {state.errors?.workModes ? <p className="mt-1 text-xs text-red-700">{state.errors.workModes}</p> : null}
+          <FieldError message={state.errors?.workModes} />
         </fieldset>
 
-        <div>
-          <label htmlFor="minSalaryEur" className="block text-sm font-semibold text-slate-900">
-            Minimum salary (€)
-          </label>
-          <input
-            id="minSalaryEur"
-            name="minSalaryEur"
-            type="number"
-            min={0}
-            max={20000}
-            defaultValue={prefs.minSalaryEur ?? ""}
-            className="mt-1 w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-          <p className="mt-1 text-xs text-slate-500">Offers without a salary are still shown.</p>
-          {state.errors?.minSalaryEur ? (
-            <p className="mt-1 text-xs text-red-700">{state.errors.minSalaryEur}</p>
-          ) : null}
-        </div>
-
-        <label className="flex items-center gap-2 text-sm">
+        <label className="mt-5 flex items-center gap-2 text-sm">
           <input type="checkbox" name="juniorOnly" defaultChecked={prefs.juniorOnly} />
-          Only junior-friendly offers
+          Only junior-friendly jobs
         </label>
+      </Card>
 
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-900">Application mode</legend>
-          <div className="mt-2 space-y-2 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="radio" name="sendMode" value="review" defaultChecked={prefs.sendMode === "review"} />
-              Review each application (recommended)
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="radio" name="sendMode" value="auto" defaultChecked={prefs.sendMode === "auto"} />
-              Auto-send when match ≥ threshold
-            </label>
-          </div>
-          <div className="mt-3">
-            <label htmlFor="autoThreshold" className="block text-sm text-slate-700">Threshold (0–100)</label>
-            <input
-              id="autoThreshold"
-              name="autoThreshold"
-              type="number"
-              min={0}
-              max={100}
-              defaultValue={prefs.autoThreshold}
-              className="mt-1 w-24 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            />
-            {state.errors?.autoThreshold ? (
-              <p className="mt-1 text-xs text-red-700">{state.errors.autoThreshold}</p>
-            ) : null}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="text-sm font-semibold text-slate-900">Daily search</legend>
-          <p className="mt-1 text-xs text-slate-500">
-            JobMaxxer re-scores the offers once a day and writes you a search report. It runs while JobMaxxer is running
-            on this computer; you can also run it any time from Jobs.
-          </p>
-          <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" name="searchEnabled" defaultChecked={search.enabled} />
-            Run the search every day
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900">How to apply</h2>
+        <fieldset className="mt-3 space-y-2 text-sm">
+          <legend className="sr-only">Application mode</legend>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="sendMode" value="review" checked={mode === "review"} onChange={() => setMode("review")} />
+            I review and send each application (recommended)
           </label>
-          <div className="mt-2">
-            <label htmlFor="searchTime" className="block text-sm text-slate-700">Time</label>
-            <input
-              id="searchTime"
-              name="searchTime"
-              type="time"
-              required
-              defaultValue={search.time}
-              className="mt-1 w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            />
-            {state.errors?.searchTime ? <p className="mt-1 text-xs text-red-700">{state.errors.searchTime}</p> : null}
-          </div>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="sendMode" value="auto" checked={mode === "auto"} onChange={() => setMode("auto")} />
+            Send automatically when the match is high enough
+          </label>
         </fieldset>
+        {mode === "auto" ? (
+          <div className="mt-3">
+            <label htmlFor="autoThreshold" className="block text-sm text-slate-700">
+              Minimum match (0–100)
+            </label>
+            <input id="autoThreshold" name="autoThreshold" type="number" min={0} max={100} defaultValue={prefs.autoThreshold} className={`${INPUT} w-24`} />
+            <FieldError message={state.errors?.autoThreshold} />
+          </div>
+        ) : (
+          <input type="hidden" name="autoThreshold" value={prefs.autoThreshold} />
+        )}
+      </Card>
 
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save preferences"}</Button>
-          {state.message ? <p className="text-sm text-green-700">{state.message}</p> : null}
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900">Daily search</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          JobMaxxer re-checks the jobs once a day and writes you a report. It runs while JobMaxxer is open on this
+          computer.
+        </p>
+        <div className="mt-3 flex flex-wrap items-end gap-6">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="searchEnabled" defaultChecked={search.enabled} />
+            Run every day at
+          </label>
+          <div>
+            <label htmlFor="searchTime" className="sr-only">
+              Time
+            </label>
+            <input id="searchTime" name="searchTime" type="time" required defaultValue={search.time} className={`${INPUT} w-32`} />
+          </div>
         </div>
-      </form>
-    </Card>
+        <FieldError message={state.errors?.searchTime} />
+      </Card>
+
+      <Card>
+        <h2 className="text-lg font-semibold text-slate-900">Privacy</h2>
+        <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" name="cohortOptIn" defaultChecked={cohortOptIn} className="mt-0.5" />
+          <span>
+            Share my outcomes anonymously for group insights
+            <span className="block text-xs text-slate-500">
+              Only role, outcome and CV features — never your CV text, letters, names or employers. The group shown in
+              the demo is SIMULATED.
+            </span>
+          </span>
+        </label>
+      </Card>
+
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : context === "onboarding" ? "Save and show my jobs" : "Save preferences"}
+        </Button>
+        {state.message ? (
+          <p role="status" className={`text-sm ${state.ok ? "text-green-700" : "text-red-700"}`}>
+            {state.message}
+          </p>
+        ) : null}
+      </div>
+    </form>
   );
 }

@@ -63,7 +63,14 @@ await step("jobs: ranked offers with match scores", async () => {
   const href = await page.locator("table tbody tr a").last().getAttribute("href");
   if (!href) throw new Error("no job rows");
   offerId = href.split("/").pop() ?? "";
-  expectText(await text(), /\/100/, "a match score");
+  expectText(await text(), /best match first/, "the ranked list");
+});
+
+await step("preferences: saving stays on /preferences and keeps the jobs ranked", async () => {
+  await open("/preferences");
+  await page.getByRole("button", { name: /save preferences/i }).click();
+  await page.waitForFunction(() => /Preferences saved/.test(document.body.innerText), null, { timeout: 15_000 });
+  if (!page.url().includes("/preferences")) throw new Error(`left the page: ${page.url()}`);
 });
 
 await step("job detail: requirements quoted from the offer, with statuses", async () => {
@@ -140,7 +147,7 @@ await step("skills interview: start, answer with a quick reply, undo", async () 
 
 await step("daily search: Run now writes a SIMULATED report e-mail", async () => {
   await open("/jobs");
-  expectText(await text(), /Daily search at \d{2}:\d{2}/, "the daily search schedule");
+  expectText(await text(), /Daily search runs at \d{2}:\d{2}/, "the daily search schedule");
   await page.getByRole("button", { name: /run now/i }).click();
   await page.waitForFunction(() => /JobMaxxer daily search/.test(document.body.innerText), null, { timeout: 30_000 });
   await open("/reports");

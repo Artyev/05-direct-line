@@ -3,7 +3,6 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { autoSendAction, type AutoSendResult } from "./actions";
 
@@ -20,27 +19,16 @@ export function AutoModeCard({
 }) {
   const [state, formAction, pending] = useActionState(autoSendAction, INITIAL);
 
-  if (!enabled) {
-    return (
-      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-700">
-        <p className="font-medium text-slate-900">Auto mode is off — change it in Search preferences</p>
-        <Link
-          href="/onboarding?step=3"
-          className="mt-1 inline-block text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          Open Search preferences
-        </Link>
-      </div>
-    );
-  }
+  // Review mode is the default; the card only exists while auto mode is on (switch it in Preferences).
+  if (!enabled) return null;
 
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-700">
       <p className="font-medium text-slate-900">
-        Auto mode · threshold <span className="font-mono">{threshold}</span>
+        Auto mode is on · sends when the match is {threshold} or higher
       </p>
       <p className="mt-1">
-        <span className="font-mono">{candidates.length}</span> jobs in your search score ≥ <span className="font-mono">{threshold}</span> and have no application yet.
+        {candidates.length === 1 ? "1 job qualifies" : `${candidates.length} jobs qualify`} and {candidates.length === 1 ? "has" : "have"} no application yet.
       </p>
       <form action={formAction} className="mt-3 space-y-2">
         <input type="hidden" name="offerIds" value={candidates.slice(0, 5).map((job) => job.id).join(",")} />
