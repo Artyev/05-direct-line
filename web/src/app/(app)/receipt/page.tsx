@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { listApplications } from "@/lib/applications";
+import { recheckSentResumes } from "@/lib/claim-recheck";
 import { searchJobs } from "@/lib/jobs";
 import { getProfile } from "@/lib/profile";
 import { buildReceipt, MANUAL_SOURCE, SEARCH_CONTEXT, formatMinutes } from "@/lib/receipt";
@@ -53,7 +54,10 @@ async function ReceiptBody() {
   }
 
   const applications = await listApplications({});
-  const search = await searchJobs(profile);
+  const [search, recheck] = await Promise.all([
+    searchJobs(profile),
+    recheckSentResumes(applications.map((application) => application.offerId)),
+  ]);
   const receipt = buildReceipt({
     applications: applications.map((application) => ({
       resumeGeneratedAt: application.resumeGeneratedAt,
@@ -97,9 +101,13 @@ async function ReceiptBody() {
         />
         <ReceiptRow
           kind="Measured"
-          label="Unverified claims in sent resumes"
-          value="0"
-          note={`${receipt.removedClaims} line(s) were removed by the claim check before sending.`}
+          label="Unverified claims left in sent resumes"
+          value={recheck.checked > 0 ? String(recheck.left) : "—"}
+          note={
+            recheck.checked > 0
+              ? `Re-checked now by code in ${recheck.checked} sent resume(s); ${receipt.removedClaims} line(s) were removed before sending.`
+              : "No stored resume to re-check yet."
+          }
         />
         <ReceiptRow
           kind="Measured"

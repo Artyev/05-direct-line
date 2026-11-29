@@ -41,8 +41,23 @@ export function formatSalary(salaryText: string | null, fallback = "Not listed")
   return text ? text : fallback;
 }
 
+/** Flags whose evidence is the offer's own text (shown as a quote); the others carry computed data. */
+const QUOTED_FLAGS: readonly string[] = ["junior_requires_experience", "via_agency"];
+
+/** True when the flag's evidence is a verbatim quote from the offer, not a value the pipeline derived. */
+export function isQuotedEvidence(flag: JobFlag): boolean {
+  return QUOTED_FLAGS.includes(flag.flag) && Boolean(flag.evidence) && !/^\w+=/.test(flag.evidence ?? "");
+}
+
+/**
+ * Flags shown on a job. Hidden: noisy salary comparisons, and "junior but asks for years" when the pipeline could
+ * not keep the offer's own words for it — that warning is only shown together with its quote.
+ */
 export function visibleFlags(flags: JobFlag[]): JobFlag[] {
-  return flags.filter((flag) => !HIDDEN_FLAGS.includes(flag.flag));
+  return flags.filter(
+    (flag) =>
+      !HIDDEN_FLAGS.includes(flag.flag) && (flag.flag !== "junior_requires_experience" || isQuotedEvidence(flag)),
+  );
 }
 
 export type LanguageRow = { name: string; level: string | null; status: ReqStatus; via: string | null };

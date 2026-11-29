@@ -44,7 +44,7 @@ async function SidebarProfile() {
 
 async function DemoLabel() {
   const profile = await getProfile();
-  return profile?.email === DEMO_EMAIL ? <span className="text-xs text-slate-500">Demo data</span> : null;
+  return profile?.email === DEMO_EMAIL ? <span className="text-xs text-amber-700">Demo data · SIMULATED student and history</span> : null;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {

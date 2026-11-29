@@ -110,8 +110,10 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">Editor</h2>
               {stored.draft.generator === "template" ? (
-                <span className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700">Template draft — AI unavailable</span>
-              ) : null}
+                <span className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700">Template draft (no AI), checked by code</span>
+              ) : (
+                <span className="rounded bg-blue-50 px-2 py-1 text-xs text-blue-700">Drafted by AI (GLM-5.3), checked by code</span>
+              )}
             </div>
             {sent ? (
               <p className="mb-3 text-xs text-slate-500">

@@ -165,6 +165,10 @@ export function PrefsForm(props: PrefsFormProps) {
             <input type="radio" name="sendMode" value="auto" checked={mode === "auto"} onChange={() => setMode("auto")} />
             Send automatically when the match is high enough
           </label>
+          <p className="pl-6 text-xs text-slate-500">
+            The daily search sends up to 5 qualifying jobs per run to JobBoard (our simulated portal) and lists them in
+            its report.
+          </p>
         </fieldset>
         {mode === "auto" ? (
           <div className="mt-3">

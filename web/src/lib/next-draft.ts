@@ -34,7 +34,8 @@ export type Suggestion = {
 export const MIN_GROUP = 2;
 const SCORE_SPLIT = 70;
 
-export const HISTORY_CAVEAT = "Correlation in your own history, not proof of cause — a few applications can mislead.";
+export const HISTORY_CAVEAT =
+  "Correlation in your own history, not proof of cause — a few applications can mislead. Outcomes in this prototype are SIMULATED employer replies.";
 
 function stat(label: string, items: readonly HistoryItem[]): GroupStat {
   return { label, n: items.length, interviews: items.filter((item) => item.reachedInterview).length };

@@ -2,7 +2,7 @@
 // e-mail and store it. Runs WITHOUT a request scope (the scheduler calls it from a timer), so it uses the *Now readers.
 // The report e-mail is SIMULATED: stored and shown in the app, not sent (no mail server is configured).
 import { countAwaitingReplyNow } from "./applications";
-import { buildReport, diffRuns, type ScoredJob } from "./daily-search";
+import { buildReport, diffRuns, type AutoSendSummary, type ScoredJob } from "./daily-search";
 import { analyzeGaps, topGap } from "./gaps";
 import { OFFERS_SNAPSHOT } from "./job-display";
 import { searchJobsNow } from "./jobs";
@@ -17,14 +17,21 @@ const TOP_IN_REPORT = 5;
 export const RERUN_GUARD_MS = 30_000;
 
 /** Base URL used in the report's link; DL_APP_URL in .env.local overrides the local default. */
-const appUrl = () => (process.env.DL_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+const appUrl = () =>
+  (process.env.DL_APP_URL?.trim() || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, "");
 
-export function runDailySearch(trigger: "schedule" | "manual", now = new Date()): RunResult {
+export function runDailySearch(
+  trigger: "schedule" | "manual",
+  now = new Date(),
+  autoSend: AutoSendSummary | null = null,
+): RunResult {
   const profile = getProfileNow();
   if (!profile) return { ok: false, error: "Create your profile first — the search runs for your profile." };
 
   const previous = latestRunState();
-  if (trigger === "manual" && previous && now.getTime() - new Date(previous.runAt).getTime() < RERUN_GUARD_MS) {
+  // A double click returns the run that just finished — unless Auto mode acted now, which must get its own report.
+  const autoActed = Boolean(autoSend && (autoSend.sent.length > 0 || autoSend.failed.length > 0));
+  if (trigger === "manual" && !autoActed && previous && now.getTime() - new Date(previous.runAt).getTime() < RERUN_GUARD_MS) {
     return { ok: true, runId: previous.id, subject: previous.subject };
   }
 
@@ -50,6 +57,7 @@ export function runDailySearch(trigger: "schedule" | "manual", now = new Date())
     awaitingReplies: countAwaitingReplyNow(),
     snapshotDate: OFFERS_SNAPSHOT,
     appUrl: appUrl(),
+    autoSend,
   });
 
   const runId = insertSearchRun({

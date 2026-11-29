@@ -1,6 +1,6 @@
 // Shared "facts → draft → save" pipeline used by /resume (generate action) and by Auto mode on /applications.
 // Server-only: reads the profile, the offer and the projects, then calls the LLM-backed draftResume.
-import { getJob } from "./jobs";
+import { getJob, marketSkillNames } from "./jobs";
 import { getProfile, listProjects, type Profile } from "./profile";
 import { buildFacts } from "./resume-facts";
 import type { LeftOutProject } from "./resume-relevance";
@@ -29,6 +29,7 @@ export async function loadBuildContext(offerId: string): Promise<BuildContext | 
     employer: job.employer,
     sections: job.sections,
     requirements: job.requirements,
+    marketSkills: marketSkillNames(),
   };
   const { facts, relevantSkillKeys, leftOutProjects } = buildFacts(profile, projects, {
     requirements: job.requirements,

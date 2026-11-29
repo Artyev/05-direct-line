@@ -44,6 +44,8 @@ export type JobForDraft = {
   employer: string | null;
   sections: Record<string, string>;
   requirements: ReqMatch[];
+  /** Other skill names from the whole market (lib/jobs.ts marketSkillNames), so the claim check also catches them. */
+  marketSkills?: string[];
 };
 
 export type LlmFn = (system: string, user: string, validate: (value: unknown) => unknown | null) => Promise<LlmResult<unknown>>;
@@ -89,27 +91,69 @@ function splitSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Every skill name we can recognise in free text: the job's requirements, their implied keys, and the profile's skills. */
-function knownSkillNames(job: JobForDraft, profile: Profile): Map<string, string> {
-  const names = new Map<string, string>();
-  const add = (name: string) => {
+/** A skill name the claim check looks for; `exact` names must match their letter case (market names like "Go"). */
+type KnownSkill = { name: string; exact: boolean };
+
+/** Market names that are also ordinary English words or letters; matching them would remove normal sentences. */
+const AMBIGUOUS_MARKET_NAMES = new Set(["go", "r", "c", "can", "lin", "ai", "networking", "agile", "scrum", "sap", "pam", "sip", "soc", "ids", "ips", "san", "nas", "ux"]);
+
+/**
+ * Every skill name we can recognise in free text: the job's requirements and their implied keys and the profile's
+ * skills (any letter case), plus the market's skill names (exact letter case, ambiguous words skipped).
+ */
+function knownSkillNames(job: JobForDraft, profile: Profile): Map<string, KnownSkill> {
+  const names = new Map<string, KnownSkill>();
+  const add = (name: string, exact: boolean) => {
     const key = skillKey(name);
-    if (key && !names.has(key)) names.set(key, name);
+    if (key && !names.has(key)) names.set(key, { name, exact });
   };
   for (const match of job.requirements) {
-    add(match.requirement.name);
-    for (const implied of coveredKeys(skillKey(match.requirement.name))) add(implied);
+    add(match.requirement.name, false);
+    for (const implied of coveredKeys(skillKey(match.requirement.name))) add(implied, false);
   }
-  for (const skill of profile.skills) add(skill.name);
+  for (const skill of profile.skills) add(skill.name, false);
+  for (const name of job.marketSkills ?? []) {
+    if (!AMBIGUOUS_MARKET_NAMES.has(name.toLowerCase())) add(name, true);
+  }
   return names;
 }
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** True when the sentence mentions the skill as a whole word (case-insensitive). */
-function mentions(sentence: string, name: string): boolean {
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, "iu");
-  return pattern.test(sentence);
+const skillPattern = (name: string, flags: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?:e?s)?(?![\\p{L}\\p{N}])`, flags);
+
+/** Market names that read as ordinary capitalised words ("Security", "Cloud computing"): ignored at a sentence start. */
+const PLAIN_WORD_NAME = /^[A-Z][a-z]+(?: [a-z]+)*$/;
+
+/** True when the sentence mentions the skill as a whole word, also in the plural ("REST APIs"). */
+function mentions(sentence: string, skill: KnownSkill): boolean {
+  const pattern = skillPattern(skill.name, skill.exact ? "gu" : "giu");
+  const startsAt = sentence.length - sentence.trimStart().length;
+  for (const match of sentence.matchAll(pattern)) {
+    if (skill.exact && PLAIN_WORD_NAME.test(skill.name) && match.index === startsAt) continue;
+    return true;
+  }
+  return false;
+}
+
+/** Blanks out the confirmed skill names, so "REST API" never reads as an unconfirmed "API". Keeps positions. */
+function maskConfirmed(sentence: string, confirmedNames: string[]): string {
+  return confirmedNames.reduce(
+    (text, name) => text.replace(skillPattern(name, "giu"), (match) => " ".repeat(match.length)),
+    sentence,
+  );
+}
+
+/** "3 years", "2+ years", "5 rokov": a number of years the facts do not state is an invented claim. */
+const YEARS_PATTERN = /(\d+)\s*\+?\s*(?:-\s*)?(?:years?|yrs?|rok(?:ov|y|u)?)\b/giu;
+
+function unsupportedYears(sentence: string, facts: Fact[]): string | null {
+  for (const match of sentence.matchAll(YEARS_PATTERN)) {
+    const stated = new RegExp(`(?<!\\d)${match[1]}\\s*\\+?\\s*-?\\s*years?`, "i");
+    if (!facts.some((fact) => stated.test(fact.text))) return match[0];
+  }
+  return null;
 }
 
 /** Keys the profile covers with a verified/partial fact. */
@@ -126,7 +170,11 @@ type CheckContext = {
   facts: Fact[];
   factById: Map<string, Fact>;
   covered: Set<string>;
-  known: Map<string, string>;
+  known: Map<string, KnownSkill>;
+  /** Names of confirmed skills, longest first: masked before looking for unconfirmed ones. */
+  confirmedNames: string[];
+  /** The job's title and employer: naming the job you apply for is not a claim ("applying for the DevOps Engineer…"). */
+  jobNames: string[];
   /** Public repository URLs from the facts — the only links a resume may contain. */
   allowedUrls: Set<string>;
 };
@@ -136,13 +184,16 @@ function makeContext(facts: Fact[], job: JobForDraft, profile: Profile): CheckCo
   const allowedUrls = new Set(
     facts.flatMap((fact) => (fact.kind === "project" && fact.url ? [normalizeUrl(fact.url)] : [])),
   );
-  return {
-    facts,
-    factById,
-    covered: coveredByFacts(facts),
-    known: knownSkillNames(job, profile),
-    allowedUrls,
-  };
+  const covered = coveredByFacts(facts);
+  const known = knownSkillNames(job, profile);
+  const confirmedNames = [
+    ...facts.flatMap((fact) => (fact.kind === "skill" ? [fact.name ?? fact.text] : [])),
+    ...[...known].filter(([key]) => covered.has(key)).map(([, skill]) => skill.name),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  const jobNames = [job.title, job.employer ?? ""].map(collapseWhitespace).filter(Boolean);
+  return { facts, factById, covered, known, confirmedNames, jobNames, allowedUrls };
 }
 
 /** Fact ids such as "(s:java)" or "(s:postgresql, s:sql)" that the LLM sometimes copies into the prose. */
@@ -153,16 +204,38 @@ export function stripFactIds(text: string): string {
   return text.replace(FACT_ID_PATTERN, "").replace(/\s+([.,;:!?])/g, "$1").replace(/\s{2,}/g, " ").trim();
 }
 
+/** Sentences about the application itself ("applying for the … role", "uchádzam sa o pozíciu …"). */
+const APPLICATION_CUES = /\b(?:apply|applying|application|role|position|vacancy|opening)\b|pozíci|uchádza|hlásim sa/iu;
+
 /** Removes sentences that mention an unverified skill; returns the surviving text and the removed lines. */
 function scrubText(text: string, context: CheckContext): { text: string; removed: RemovedLine[] } {
   const removed: RemovedLine[] = [];
   const kept: string[] = [];
   for (const sentence of splitSentences(text)) {
+    const withoutJob = context.jobNames.reduce(
+      (text, name) => text.replace(new RegExp(escapeRegExp(name), "giu"), (match) => " ".repeat(match.length)),
+      collapseWhitespace(sentence),
+    );
+    const unmasked = maskConfirmed(withoutJob, context.confirmedNames);
+    const aboutTheApplication = APPLICATION_CUES.test(sentence);
     const bad = [...context.known.entries()].find(
-      ([key, name]) => !context.covered.has(key) && mentions(sentence, name),
+      ([key, skill]) =>
+        !context.covered.has(key) &&
+        // "API" is covered by a confirmed "REST API", "Spring" by "Spring Boot".
+        !context.confirmedNames.some((name) => skillPattern(skill.name, "iu").test(name)) &&
+        // A skill named in a confirmed fact's own text ("wrote bash scripts") is traced, not invented.
+        !context.facts.some((fact) => fact.kind !== "project" && skillPattern(skill.name, "iu").test(fact.text)) &&
+        // "I am applying for the DevOps Specialist role": words of the job title name the job, they claim nothing.
+        !(aboutTheApplication && context.jobNames.length > 0 && skillPattern(skill.name, "iu").test(context.jobNames[0])) &&
+        mentions(unmasked, skill),
     );
     if (bad) {
-      removed.push({ text: sentence, reason: `${bad[1]} is not verified in your profile` });
+      removed.push({ text: sentence, reason: `${bad[1].name} is not verified in your profile` });
+      continue;
+    }
+    const years = unsupportedYears(sentence, context.facts);
+    if (years) {
+      removed.push({ text: sentence, reason: `"${years}" is not stated in your facts` });
       continue;
     }
     kept.push(sentence);
@@ -222,6 +295,9 @@ export function checkDraft(
   const context = makeContext(facts, job, profile);
   const removed: RemovedLine[] = [];
 
+  // The headline is checked like any sentence; if nothing survives, the profile's own headline (or name) is used.
+  const headline = scrubText(stripPrivateUrls(draft.headline, context), context);
+  removed.push(...headline.removed);
   const summary = scrubText(stripPrivateUrls(draft.summary, context), context);
   removed.push(...summary.removed);
 
@@ -243,7 +319,7 @@ export function checkDraft(
   removed.push(...letter.removed);
 
   return {
-    headline: draft.headline,
+    headline: headline.text || collapseWhitespace(profile.headline) || collapseWhitespace(profile.name),
     summary: summary.text,
     projects,
     skills: buildSkills(facts, relevantSkillKeys),
@@ -316,6 +392,8 @@ Rules:
 - The resume (headline, summary, bullets) is always in English; only the cover letter uses the requested language.
 - Follow these resume guidelines (Harvard career services, MIT CAPD, Europass), strongest relevant experience first:
 ${guidelinesPrompt()}
+- Mention only skills that appear in the facts. Do not name any other technology, not even to say the candidate lacks
+  it or wants to learn it.
 - Never use words like "expert", "guru", "ninja". Never state years of experience unless a fact states them.
 - A fact with strength "partial" must be worded as what the person actually did
   (e.g. "debugged PostgreSQL queries"), never as something they designed or led.

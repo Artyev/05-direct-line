@@ -172,6 +172,54 @@ describe("checkDraft", () => {
   });
 });
 
+describe("checkDraft with the market vocabulary", () => {
+  const market = { ...job(), marketSkills: ["Haskell", "Kubernetes", "Go", "REST API", "TypeScript"] };
+
+  it("removes a skill the job does not mention when the student never confirmed it", () => {
+    const draft = baseDraft({ summary: "Expert in Haskell. I write TypeScript.", coverLetter: { language: "en", text: "I deploy to Kubernetes clusters." } });
+    const checked = checkDraft(draft, facts, market, profile([skill({})]), ["typescript"]);
+    expect(checked.summary).toBe("I write TypeScript.");
+    expect(checked.coverLetter.text).toBe("");
+    expect(checked.removed.map((item) => item.reason)).toEqual([
+      "Haskell is not verified in your profile",
+      "Kubernetes is not verified in your profile",
+    ]);
+  });
+
+  it("keeps ordinary words that look like skill names in another letter case", () => {
+    const draft = baseDraft({ summary: "I would love to go further with TypeScript." });
+    expect(checkDraft(draft, facts, market, profile([skill({})]), ["typescript"]).summary).toBe(draft.summary);
+  });
+
+  it("catches the plural of an unconfirmed skill and checks the headline", () => {
+    const draft = baseDraft({ headline: "REST APIs developer", summary: "I build REST APIs. I write TypeScript." });
+    const checked = checkDraft(draft, facts, market, profile([skill({})]), ["typescript"]);
+    expect(checked.summary).toBe("I write TypeScript.");
+    expect(checked.headline).toBe("Junior backend developer");
+  });
+
+  it("never reads a confirmed name or a part of it as an unconfirmed market skill", () => {
+    const withRest: Fact[] = [...facts, { id: "s:rest-api", kind: "skill", text: "REST API", name: "REST API", skillKey: "rest api", strength: "verified", source: "GitHub" }];
+    const m = { ...market, marketSkills: ["API", "Security", "Kubernetes"] };
+    const draft = baseDraft({ summary: "I built a REST API in TypeScript. The API validates requests. Security matters to me." });
+    expect(checkDraft(draft, withRest, m, profile([skill({})]), ["typescript"]).summary).toBe(draft.summary);
+  });
+
+  it("does not treat the job's own title or employer as a claim", () => {
+    const devops = { ...market, title: "DevOps Engineer", employer: "Kubernetes Corp", marketSkills: ["DevOps", "Kubernetes"] };
+    const draft = baseDraft({ coverLetter: { language: "en", text: "Dear hiring team at Kubernetes Corp, I am applying for the DevOps Engineer position." } });
+    expect(checkDraft(draft, facts, devops, profile([skill({})]), ["typescript"]).coverLetter.text).toBe(draft.coverLetter.text);
+  });
+
+  it("removes a number of years no fact states, keeps one that a fact states", () => {
+    const withYears: Fact[] = [...facts, { id: "c:1", kind: "contribution", text: "Used Linux daily for 3 years", strength: "verified", source: "Resume" }];
+    const draft = baseDraft({ summary: "I have 10 years of TypeScript experience. I used Linux for 3 years." });
+    const checked = checkDraft(draft, withYears, market, profile([skill({})]), ["typescript"]);
+    expect(checked.summary).toBe("I used Linux for 3 years.");
+    expect(checked.removed[0].reason).toBe('"10 years" is not stated in your facts');
+  });
+});
+
 describe("templateDraft", () => {
   it("contains no unverified skill", () => {
     const p = profile([skill({}), skill({ name: "Docker", key: "docker", status: "no_experience" })]);
