@@ -54,7 +54,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <ProfileGuard />
       </Suspense>
       <div className="flex min-h-screen">
-        <aside className="hidden w-[210px] shrink-0 flex-col border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex">
+        <aside className="sticky top-0 hidden h-screen w-[210px] shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex">
           <Link href="/jobs" className="mb-8">
             <BrandMark />
           </Link>
