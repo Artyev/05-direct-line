@@ -155,14 +155,16 @@ export function PrefsForm(props: PrefsFormProps) {
 
       <Card>
         <h2 className="text-lg font-semibold text-slate-900">How to apply</h2>
+        {/* Uncontrolled on purpose: React 19 resets the form after the action, and a reset restores
+            defaultChecked — a controlled `checked` would snap back to the mode the page was loaded with. */}
         <fieldset className="mt-3 space-y-2 text-sm">
           <legend className="sr-only">Application mode</legend>
           <label className="flex items-center gap-2">
-            <input type="radio" name="sendMode" value="review" checked={mode === "review"} onChange={() => setMode("review")} />
+            <input type="radio" name="sendMode" value="review" defaultChecked={mode === "review"} onChange={() => setMode("review")} />
             I review and send each application (recommended)
           </label>
           <label className="flex items-center gap-2">
-            <input type="radio" name="sendMode" value="auto" checked={mode === "auto"} onChange={() => setMode("auto")} />
+            <input type="radio" name="sendMode" value="auto" defaultChecked={mode === "auto"} onChange={() => setMode("auto")} />
             Send automatically when the match is high enough
           </label>
           <p className="pl-6 text-xs text-slate-500">
