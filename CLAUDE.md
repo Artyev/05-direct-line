@@ -89,7 +89,7 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   `<Suspense>`; a stale dev cache produces fake hydration / "not a function" errors, so restart `next dev`.
 - Process: steps 1–6 were drafted by DeepSeek through the harness and reviewed/fixed by Claude. DeepSeek's fix rounds
   were reverted twice (rewrites broke working code). From 2026-11-29 01:15 Claude owns the code (user decision).
-- Verification: `npm test` (unit), `npm run e2e` (11-step journey in headless Chromium; passes with and without
+- Verification: `npm test` (unit), `npm run e2e` (15-step journey in headless Chromium; passes with and without
   PERUN_APP_KEY).
 - **JobMaxxer pitch (2026-11-29, user decisions):** product renamed JobMaxxer (team = Direct Line); the deck's dark glass
   theme comes from `.theme-glass` in globals.css, which remaps the Tailwind v4 palette (also `bg-white/*`), so pages
@@ -105,4 +105,14 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   so `searchJobsNow` / `getProfileNow` exist next to the request-scoped readers. Run now within 30 s returns the last run.
 - **Hassle Receipt per the brief goes into the pitch deck, not the prototype (user decision 2026-11-29).** Devpost
   rules from Slack: title `<challenge> - <team>`, all members listed, public repo linked, final deadline Sun 12:00.
-
+- **UX simplification (2026-11-29 night, user asked for a less overloaded, user-friendly app; decided by Claude
+  while the user slept):** sidebar = 5 sections (Jobs, Skills, Profile, Resume, Applications) + Preferences; related
+  pages are tabs under the header (`components/nav.ts` → `SectionTabs`). `/preferences` is the single home for
+  About you + search + apply mode + daily search + privacy; saving stays there (onboarding continues to `/jobs`) — it
+  used to jump to My experience. One primary action per view; the skills interview is the main way to confirm
+  findings (cards are optional); status labels Verified / Partly verified / To review / No experience / Not confirmed.
+  Import pages stay at `/onboarding/import/*` with `?from=app` (back link + continue to `/interview`).
+- **Logic audit fixes (2026-11-29):** import buttons 404'd (`/import/*`); re-imports duplicated open proposals;
+  auto-send trusted posted ids (now recomputed on the server, `lib/auto-send.ts`); forms lost input after a
+  validation error (actions echo `values`); interview Undo refused when the skill changed after that answer;
+  the daily report counts jobs that left the search.

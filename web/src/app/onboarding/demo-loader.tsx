@@ -2,7 +2,7 @@
 
 // Two-step "Load demo profile" button (no window.confirm). SIMULATED candidate.
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { loadDemoProfileAction, type ActionResult } from "./actions";
 
 const INITIAL: ActionResult = { ok: false };
@@ -35,7 +35,12 @@ export function DemoLoader() {
             Load demo profile
           </Button>
         )}
-        {state.message ? <p className="text-xs text-green-700">{state.message}</p> : null}
+        {state.message ? (
+          <p role="status" className={`text-xs ${state.ok ? "text-green-700" : "text-red-700"}`}>
+            {state.message}
+          </p>
+        ) : null}
+        {state.ok ? <LinkButton href="/jobs">Open the demo</LinkButton> : null}
       </form>
     </div>
   );

@@ -10,8 +10,15 @@ export function SkillsManager({ skills }: { skills: ProfileSkillRow[] }) {
     return (
       <EmptyState
         title="No skills yet"
-        description="Add experience manually or load the demo profile to explore."
-        actions={<LinkButton href="/onboarding?step=1" variant="secondary">Back to sources</LinkButton>}
+        description="Import a source, add a skill by hand, or load the demo profile to explore."
+        actions={
+          <>
+            <LinkButton href="/experience?add=1">Add a skill by hand</LinkButton>
+            <LinkButton href="/onboarding?step=1" variant="secondary">
+              Back to sources
+            </LinkButton>
+          </>
+        }
       />
     );
   }

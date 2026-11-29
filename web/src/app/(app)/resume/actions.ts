@@ -11,6 +11,7 @@ import { checkDraft, editDraftWithAi, type ResumeDraft } from "@/lib/resume-draf
 import { getResume, saveResume } from "@/lib/resumes";
 import { sendApplication } from "@/lib/send-application";
 import { formText } from "@/lib/value";
+import { formatDate } from "@/lib/format";
 
 export type ResumeActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
@@ -102,7 +103,7 @@ export async function sendApplicationAction(_prev: ResumeActionResult, formData:
 
   const existing = await findApplicationByOffer(offerId);
   if (existing) {
-    return { ok: false, errors: { offerId: `Already sent on ${new Date(existing.sentAt).toLocaleDateString("en-GB")}.` } };
+    return { ok: false, errors: { offerId: `Already sent on ${formatDate(existing.sentAt)}.` } };
   }
 
   const result = await sendApplication(offerId, "review");

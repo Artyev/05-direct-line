@@ -1,18 +1,9 @@
-// Applications table (dark header). Server component — receives rows, renders no data access.
-// The right-hand detail panel lives in application-panel.tsx.
+// Applications table: job, status, applied date. The whole row opens the detail panel (application-panel.tsx).
+// Server component — receives rows, renders no data access.
 import Link from "next/link";
 import type { Application } from "@/lib/applications";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatShortDate } from "@/lib/format";
 import { StatusIcon } from "./status-icon";
-
-function Avatar({ label }: { label: string }) {
-  const initial = label.trim().charAt(0).toUpperCase() || "?";
-  return (
-    <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-blue-50 font-mono text-sm text-blue-700">
-      {initial}
-    </span>
-  );
-}
 
 export function ApplicationTable({
   rows,
@@ -32,9 +23,7 @@ export function ApplicationTable({
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">Job</th>
             <th scope="col" className="px-4 py-3 font-medium">Status</th>
-            <th scope="col" className="px-4 py-3 font-medium">Applied on</th>
-            <th scope="col" className="px-4 py-3 font-medium">Last update</th>
-            <th scope="col" className="px-4 py-3 font-medium">Mode</th>
+            <th scope="col" className="px-4 py-3 text-right font-medium">Applied</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
@@ -45,27 +34,26 @@ export function ApplicationTable({
             if (q) params.set("q", q);
             const isSelected = row.id === selectedId;
             return (
-              <tr key={row.id} className={isSelected ? "bg-blue-50" : "hover:bg-slate-50"}>
+              <tr key={row.id} className={`relative ${isSelected ? "bg-blue-50" : "hover:bg-slate-50"}`}>
                 <td className="px-4 py-3">
                   <Link
                     href={`/applications?${params.toString()}`}
-                    className="flex items-center gap-3 focus-visible:ring-2 focus-visible:ring-blue-500"
+                    aria-current={isSelected ? "true" : undefined}
+                    className="block font-medium text-slate-900 after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
-                    <Avatar label={row.employer ?? row.title} />
-                    <span>
-                      <span className="block font-medium text-slate-900">{row.title}</span>
-                      <span className="block text-xs text-slate-500">{row.employer ?? "Employer not listed"}</span>
-                    </span>
+                    {row.title}
                   </Link>
+                  <span className="block text-xs text-slate-500">
+                    {row.employer ?? "Employer not listed"}
+                    {row.mode === "auto" ? " · sent automatically" : ""}
+                  </span>
                 </td>
                 <td className="px-4 py-3">
                   <StatusIcon status={row.status} />
                 </td>
-                <td className="px-4 py-3 font-mono text-slate-700">{formatDate(row.sentAt)}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  {row.status === "sent" ? "No reply yet" : `Simulated reply · ${formatDate(row.sentAt)}`}
+                <td className="relative z-10 px-4 py-3 text-right whitespace-nowrap text-slate-700" title={formatDate(row.sentAt)}>
+                  {formatShortDate(row.sentAt)}
                 </td>
-                <td className="px-4 py-3 text-slate-700">{row.mode === "auto" ? "Auto" : "Review"}</td>
               </tr>
             );
           })}

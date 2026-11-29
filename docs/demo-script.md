@@ -27,8 +27,8 @@ Open `/receipt` (not in the menu; type the URL), top row: **10–30 min** per ap
 source.
 
 ## Slide 4 — Every vacancy needs a different CV
-`/jobs` → open the top job. Every requirement is quoted verbatim from the offer and has a status (Verified /
-Partial / Not confirmed). The Reality check flags "junior, but asks for 2+ years".
+`/jobs` → open the top job. Every requirement shows the offer's own words and a status (Verified /
+Partly verified / Not confirmed). The Reality check flags "junior, but asks for 2+ years".
 Say: "Finding the requirements and proof of experience is the slow part. Here it is done for every offer."
 
 ## Slide 5 — Start with what the student can do
@@ -37,33 +37,32 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
 ## Slide 6 — One verified profile powers the search
 1. **Scan repos and chat history**: on `/onboarding/import/sessions`, click **Use demo sessions**. Point at the card
    with the **AI generated** badge. A Git import (a public GitHub URL) also adds the repository as an unverified
-   project on My experience → Projects ("skills, technologies, and projects").
+   project on Profile → Experience → Projects ("skills, technologies, and projects").
 2. **One-time skills interview**: `/interview` → **Start the interview**. The first question shows its evidence.
    Answer it in free text, e.g. *"The AI wrote the manifest, I only ran it locally."* It is saved as **partial**,
    never verified, and the reply says what was saved. Click **Undo** to show nothing is final.
    Say: "A tool appearing in AI-assisted code is only a clue. We ask what *you* did."
 3. **Keep it current in chat**: switch to "Add or correct a skill", type *"add React, I built the frontend of my
    diploma project myself"* → a confirmation card → **Confirm**.
-4. **Tailor the CV**: open a job → **Create resume** → **Generate resume**.
+4. **Tailor the CV**: open a job → **Tailor resume for this job** → **Generate resume**.
    - "0 unverified claims · N lines traced to your sources"; **Show evidence** displays the source of each line.
    - "Left out for this job: Image classifier, Route planner" shows that unrelated ML work stays out.
    - The cover letter is in Slovak for a Slovak offer.
-   - "From your past applications" above the setup brings slide 8's "what to try next" into the next draft.
-   - The setup card names the guidance: Europass and MIT (project, action, result).
+   - "From your past applications" under the job picker brings slide 8's "what to try next" into the next draft.
    - Optional: type "I configured Docker containers" into the summary and click **Save**. It is removed with "Docker
      is not verified in your profile".
-5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply: Search
-   preferences → *Auto-send when match ≥ threshold* (the demo threshold is 90 %).
-6. **Collect every day**: the Jobs header shows "Daily search at 20:00 · last run …". After verifying a skill in the
+5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply:
+   **Preferences** (sidebar) → *Send automatically when the match is high enough* (the demo threshold is 90).
+6. **Collect every day**: the line under the Jobs header shows "Daily search runs at 20:00 · last report …". After verifying a skill in the
    interview, click **Run now** → the report says "N moved up" and lists which jobs climbed and from what score
-   (`/reports`, the e-mail is SIMULATED: stored, not sent).
+   (Jobs → **Daily reports** tab; the e-mail is SIMULATED: stored, not sent).
 
 ## Slide 7 — Build skills and track replies
-- **Skill gaps** `/skills`: "Python: 4 of 8 jobs mention it, +12 estimated". Click **CI/CD**: *"You may already have
-  this — verifying takes minutes, learning takes weeks."*
+- **Skill gaps** `/skills`: "Python: 4 of 8 jobs mention it, about +12 points (estimated)". Click **CI/CD**: *"You may
+  already have this. Verifying it takes minutes; learning it takes weeks."*
 - **Weekly goals** `/goals`: practice a skill / extend a project ("Containerise Partner API…") / build from scratch.
   Marking a goal done does not verify a skill; the proof is a re-import or the interview.
-- **Email integration** `/applications`: "Email connected · demo inbox" (SIMULATED). Click **Sync** = one simulated
+- **Email integration** `/applications`: "Email connected · last synced …" with the SIMULATED demo inbox note. Click **Sync** = one simulated
   week; emails are matched to applications. Show **Needs your confirmation**: the email names the employer but not the
   role, so the student decides.
 
@@ -74,8 +73,8 @@ On `/applications`, select an application. The right panel reads like the slide:
 3. **What to try next**: *"Led with Partner API: 2 of 5 got an interview · led with something else: 0 of 2."*
    This is correlation in the student's own history, with counts.
 
-**Opt-in**: **Turn on sharing** shows group insights from a SIMULATED cohort of 40 students, with n for every number.
+**Opt-in** (also in Preferences → Privacy): **Turn on sharing** shows group insights from a SIMULATED cohort of 40 students, with n for every number.
 The first insight answers the speaker note's question: *which project to feature for a similar role*.
 
-Close: "Deterministic scoring, every AI output checked by code, 280 unit tests and an end-to-end browser test, and
+Close: "Deterministic scoring, every AI output checked by code, 310 unit tests and a 15-step end-to-end browser test, and
 everything simulated is labelled."

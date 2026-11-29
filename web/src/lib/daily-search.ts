@@ -55,12 +55,14 @@ export type RunDiff = {
   movedUp: ScoreChange[];
   /** Jobs whose score went down. */
   movedDown: ScoreChange[];
+  /** How many jobs of the previous run are no longer in the result (preferences changed, offer gone). */
+  removed: number;
   firstRun: boolean;
 };
 
 /** Compares the current result with the scores stored by the previous run (job id → score). */
 export function diffRuns(current: readonly ScoredJob[], previous: Readonly<Record<string, number | null>> | null): RunDiff {
-  if (!previous) return { added: [...current], movedUp: [], movedDown: [], firstRun: true };
+  if (!previous) return { added: [...current], movedUp: [], movedDown: [], removed: 0, firstRun: true };
   const added: ScoredJob[] = [];
   const movedUp: ScoreChange[] = [];
   const movedDown: ScoreChange[] = [];
@@ -74,7 +76,9 @@ export function diffRuns(current: readonly ScoredJob[], previous: Readonly<Recor
     (job.score > before ? movedUp : movedDown).push({ ...job, previous: before });
   }
   movedUp.sort((a, b) => (b.score ?? 0) - (b.previous ?? 0) - ((a.score ?? 0) - (a.previous ?? 0)));
-  return { added, movedUp, movedDown, firstRun: false };
+  const currentIds = new Set(current.map((job) => job.id));
+  const removed = Object.keys(previous).filter((id) => !currentIds.has(id)).length;
+  return { added, movedUp, movedDown, removed, firstRun: false };
 }
 
 export type ReportInput = {
@@ -103,14 +107,20 @@ export function buildReport(input: ReportInput): Report {
     ? `${input.total} jobs match your profile`
     : diff.movedUp.length > 0 || diff.added.length > 0
       ? `${diff.added.length} new, ${diff.movedUp.length} moved up`
-      : "No changes since the last search";
+      : diff.removed > 0
+        ? `${diff.removed} ${diff.removed === 1 ? "job" : "jobs"} left your search`
+        : "No changes since the last search";
   const parts: string[] = [
     `Hi ${input.name.split(/\s+/)[0] || input.name},`,
     "",
     `${input.trigger === "schedule" ? "Your daily search ran" : "You ran a search"} on ${date}: ${input.total} jobs match your search preferences.`,
     "",
     "Best matches:",
-    ...(input.top.length > 0 ? input.top.map(line) : ["- none yet — add or verify experience to get scores"]),
+    ...(input.top.length > 0
+      ? input.top.map(line)
+      : input.total === 0
+        ? ["- no job matches your search preferences — widen them in Preferences"]
+        : ["- none scored yet — add or verify experience to get scores"]),
   ];
   if (!diff.firstRun) {
     parts.push("", "Moved up since the last search:");
@@ -120,11 +130,12 @@ export function buildReport(input: ReportInput): Report {
         : ["- nothing moved up — verify a skill to see jobs climb"]),
     );
     if (diff.added.length > 0) parts.push("", "New in your search:", ...diff.added.slice(0, 5).map(line));
+    if (diff.removed > 0) parts.push("", `${diff.removed} job(s) from the last search no longer match.`);
   }
   if (input.topGap) {
     parts.push(
       "",
-      `Skill to build next: ${input.topGap.name} — ${input.topGap.demand} of ${input.total} jobs mention it, +${input.topGap.avgScoreGain} estimated average score.`,
+      `Skill to build next: ${input.topGap.name} — ${input.topGap.demand} of ${input.total} jobs mention it, about +${Math.round(input.topGap.avgScoreGain)} average match (estimated).`,
     );
   }
   if (input.awaitingReplies > 0) parts.push("", `${input.awaitingReplies} application(s) are still waiting for a reply.`);

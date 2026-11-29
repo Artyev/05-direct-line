@@ -94,4 +94,10 @@ describe("buildReport", () => {
     expect(report.subject).toContain("0 new, 1 moved up");
     expect(report.body).toContain("(was 55)");
   });
+
+  it("reports jobs that left the search, and blames the preferences when nothing matches", () => {
+    const report = buildReport({ ...base, total: 0, top: [], diff: diffRuns([], { a: 70, b: 40 }) });
+    expect(report.subject).toContain("2 jobs left your search");
+    expect(report.body).toContain("no job matches your search preferences");
+  });
 });

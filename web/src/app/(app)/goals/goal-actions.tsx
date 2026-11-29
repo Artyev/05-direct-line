@@ -1,4 +1,5 @@
-// Accept / Skip / Mark done buttons of one goal card. Client component: useActionState over setGoalStatusAction.
+// The next step of one goal card, one primary action per state: suggested → Accept (or Skip), accepted → Mark done
+// (or Skip), skipped → Bring back, done → nothing to do. Client component: useActionState over setGoalStatusAction.
 "use client";
 
 import { useActionState } from "react";
@@ -8,15 +9,25 @@ import { setGoalStatusAction, type GoalActionResult } from "./actions";
 
 const INITIAL: GoalActionResult = { ok: true };
 
-const BUTTONS: { status: Exclude<GoalStatus, "suggested">; label: string; variant: "primary" | "secondary" }[] = [
-  { status: "accepted", label: "Accept", variant: "primary" },
-  { status: "skipped", label: "Skip", variant: "secondary" },
-  { status: "done", label: "Mark done", variant: "secondary" },
-];
+type Next = { status: Exclude<GoalStatus, "suggested">; label: string; variant: "primary" | "secondary" };
+
+const NEXT: Record<GoalStatus, Next[]> = {
+  suggested: [
+    { status: "accepted", label: "Accept", variant: "primary" },
+    { status: "skipped", label: "Skip", variant: "secondary" },
+  ],
+  accepted: [
+    { status: "done", label: "Mark done", variant: "primary" },
+    { status: "skipped", label: "Skip", variant: "secondary" },
+  ],
+  skipped: [{ status: "accepted", label: "Bring back", variant: "secondary" }],
+  done: [],
+};
 
 export function GoalActions({ id, status }: { id: string; status: GoalStatus }) {
   const [state, formAction, pending] = useActionState(setGoalStatusAction, INITIAL);
-  const buttons = BUTTONS.filter((button) => button.status !== status);
+  const buttons = NEXT[status];
+  if (buttons.length === 0) return null;
 
   return (
     <form action={formAction} className="space-y-2">

@@ -10,6 +10,8 @@ const TABLE_LIMIT = 15;
 
 export function GapTable({ gaps, total, query }: { gaps: SkillGap[]; total: number; query: GapQuery }) {
   const rows = gaps.slice(0, TABLE_LIMIT);
+  // The column only earns its place when learning one skill would complete at least one job.
+  const showFullMatches = rows.some((gap) => gap.newFullMatches > 0);
 
   return (
     <section aria-labelledby="skills-to-build">
@@ -26,11 +28,13 @@ export function GapTable({ gaps, total, query }: { gaps: SkillGap[]; total: numb
               <th scope="col" className="px-4 py-3 font-medium">
                 Demand
               </th>
+              {showFullMatches ? (
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Completes
+                </th>
+              ) : null}
               <th scope="col" className="px-4 py-3 font-medium">
-                New full matches
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Avg. score gain
+                Avg. match gain
               </th>
               <th scope="col" className="px-4 py-3 font-medium">
                 Current status
@@ -48,13 +52,17 @@ export function GapTable({ gaps, total, query }: { gaps: SkillGap[]; total: numb
                   >
                     {gap.name}
                   </Link>
-                  <p className="mt-0.5 text-xs text-slate-500">{guideFor(gap.key)?.blurb ?? "—"}</p>
+                  {guideFor(gap.key) ? <p className="mt-0.5 text-xs text-slate-500">{guideFor(gap.key)?.blurb}</p> : null}
                 </td>
-                <td className="px-4 py-3 font-mono text-slate-900">
-                  {gap.demand} / {total}
+                <td className="px-4 py-3 whitespace-nowrap tabular-nums text-slate-900">
+                  {gap.demand} of {total} jobs
                 </td>
-                <td className="px-4 py-3 font-mono text-slate-900">+{gap.newFullMatches}</td>
-                <td className="px-4 py-3 font-mono text-blue-700">+{gap.avgScoreGain}</td>
+                {showFullMatches ? (
+                  <td className="px-4 py-3 whitespace-nowrap tabular-nums text-slate-900">
+                    {gap.newFullMatches > 0 ? `${gap.newFullMatches} ${gap.newFullMatches === 1 ? "job" : "jobs"}` : ""}
+                  </td>
+                ) : null}
+                <td className="px-4 py-3 tabular-nums text-blue-700">+{Math.round(gap.avgScoreGain)}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={gap.currentStatus} />
                 </td>
@@ -64,7 +72,8 @@ export function GapTable({ gaps, total, query }: { gaps: SkillGap[]; total: numb
         </table>
       </div>
       <p className="mt-3 text-sm text-slate-600">
-        Showing {rows.length} of {gaps.length} skills
+        Showing {rows.length} of {gaps.length} skills. Gains are estimated from the current jobs.
+        {showFullMatches ? " “Completes” = jobs where this is the only missing must-have." : ""}
       </p>
     </section>
   );

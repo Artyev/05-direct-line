@@ -4,8 +4,8 @@ import { AlertCircleIcon, CheckIcon, ClockIcon, MinusIcon } from "@/components/i
 
 const STYLES: Record<ReqStatus, { label: string; className: string; Icon: typeof CheckIcon }> = {
   verified: { label: "Verified", className: "text-green-700", Icon: CheckIcon },
-  partial: { label: "Partial match", className: "text-amber-700", Icon: AlertCircleIcon },
-  needs_review: { label: "Needs review", className: "text-slate-600", Icon: ClockIcon },
+  partial: { label: "Partly verified", className: "text-amber-700", Icon: AlertCircleIcon },
+  needs_review: { label: "To review", className: "text-slate-600", Icon: ClockIcon },
   no_experience: { label: "No experience", className: "text-red-700", Icon: MinusIcon },
   missing: { label: "Not confirmed", className: "text-slate-500", Icon: MinusIcon },
 };

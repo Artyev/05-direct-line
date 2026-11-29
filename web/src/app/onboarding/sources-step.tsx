@@ -9,17 +9,17 @@ const SOURCES: Source[] = [
   {
     title: "GitHub or GitLab",
     description: "Import repositories and the files that prove your skills.",
-    href: "/import/git",
+    href: "/onboarding/import/git",
   },
   {
     title: "Local Codex or Claude Code sessions",
     description: "Turn your AI-assisted work into honest, verifiable evidence.",
-    href: "/import/sessions",
+    href: "/onboarding/import/sessions",
   },
   {
     title: "Existing resume",
     description: "Upload a PDF and we extract the skills you already list.",
-    href: "/import/resume",
+    href: "/onboarding/import/resume",
   },
 ];
 
@@ -53,7 +53,7 @@ export function SourcesStep() {
         <Card>
           <h3 className="text-sm font-semibold text-slate-900">Can&apos;t access a source?</h3>
           <p className="mt-1 text-sm text-slate-600">Add experience by hand — it works just as well.</p>
-          <LinkButton href="/onboarding?step=2" variant="secondary" className="mt-4">
+          <LinkButton href="/experience?add=1" variant="secondary" className="mt-4">
             Add experience manually
           </LinkButton>
         </Card>

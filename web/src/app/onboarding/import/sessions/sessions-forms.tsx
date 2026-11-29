@@ -4,7 +4,8 @@
 import { useActionState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ErrorBanner, SubmitButton } from "../../import-shell";
+import { ErrorBanner, FromField, SubmitButton } from "../../import-shell";
+import type { ImportFrom } from "../../import-from";
 import {
   importDemoSessionsAction,
   importSessionsAction,
@@ -13,7 +14,7 @@ import {
 
 const INITIAL: ImportResult = { ok: false };
 
-export function SessionsImportForms() {
+export function SessionsImportForms({ from }: { from: ImportFrom }) {
   const [state, action] = useActionState(importSessionsAction, INITIAL);
   const [demoState, demoAction] = useActionState(importDemoSessionsAction, INITIAL);
 
@@ -21,6 +22,7 @@ export function SessionsImportForms() {
     <div className="space-y-6">
       <Card>
         <form action={action} className="space-y-4">
+          <FromField from={from} />
           <div>
             <label htmlFor="files" className="block text-sm font-medium text-slate-900">
               Session files (.jsonl, up to 10 MB each)
@@ -51,6 +53,7 @@ export function SessionsImportForms() {
           Load two SIMULATED demo sessions (one Claude Code, one Codex) to see the review flow.
         </p>
         <form action={demoAction} className="mt-4">
+          <FromField from={from} />
           <ErrorBanner error={demoState.error} />
           <Button type="submit" variant="secondary">
             Use demo sessions

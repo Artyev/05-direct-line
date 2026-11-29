@@ -68,7 +68,7 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
           title="No jobs in your current search"
           description="Your search preferences match no offer in the snapshot. Widen them to see which skills would unlock more jobs."
           actions={
-            <LinkButton href="/onboarding?step=3" variant="secondary">
+            <LinkButton href="/preferences" variant="secondary">
               Edit search preferences
             </LinkButton>
           }

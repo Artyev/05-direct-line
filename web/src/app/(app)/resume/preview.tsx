@@ -82,9 +82,9 @@ export function Preview({
           {draft.skills.map((skill, index) => (
             <span key={skill.factId}>
               {index > 0 ? ", " : ""}
-              <span title={skill.partial ? "Partial — worded as what you did" : undefined}>
+              {/* Same as the PDF: no marker for partly verified skills; the tooltip explains the wording. */}
+              <span title={skill.partial ? "Partly verified: the text says what you did, not more" : undefined}>
                 {skill.name}
-                {skill.partial ? " ·" : ""}
               </span>
               <Evidence label={evidence[skill.factId]} />
             </span>
