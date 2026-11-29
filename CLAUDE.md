@@ -106,12 +106,16 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
 - **Hassle Receipt per the brief goes into the pitch deck, not the prototype (user decision 2026-11-29).** Devpost
   rules from Slack: title `<challenge> - <team>`, all members listed, public repo linked, final deadline Sun 12:00.
 - **UX simplification (2026-11-29 night, user asked for a less overloaded, user-friendly app; decided by Claude
-  while the user slept):** sidebar = 5 sections (Jobs, Skills, Profile, Resume, Applications) + Preferences; related
+  while the user slept):** sidebar = 5 sections (Jobs, Skills, Profile, Resume, Applications) + Preferences (Resume later removed, see below); related
   pages are tabs under the header (`components/nav.ts` → `SectionTabs`). `/preferences` is the single home for
   About you + search + apply mode + daily search + privacy; saving stays there (onboarding continues to `/jobs`) — it
   used to jump to My experience. One primary action per view; the skills interview is the main way to confirm
   findings (cards are optional); status labels Verified / Partly verified / To review / No experience / Not confirmed.
   Import pages stay at `/onboarding/import/*` with `?from=app` (back link + continue to `/interview`).
+- **Resume has no menu entry (2026-11-29, user decision):** a resume is always tailored to one job, so the sidebar
+  is Jobs, Skills, Profile, Applications + Preferences. `/resume?offer=` opens from the job ("Tailor resume for this
+  job") or from an application; it belongs to Jobs (`pages` in `components/nav.ts`, breadcrumb "Jobs › Tailored
+  resume") and without a known job redirects to `/jobs`. The job picker on the page was removed.
 - **Logic audit fixes (2026-11-29):** import buttons 404'd (`/import/*`); re-imports duplicated open proposals;
   auto-send trusted posted ids (now recomputed on the server, `lib/auto-send.ts`); forms lost input after a
   validation error (actions echo `values`); interview Undo refused when the skill changed after that answer;

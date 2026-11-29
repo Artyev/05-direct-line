@@ -1,7 +1,10 @@
-// /resume — generate a resume and cover letter for one job from verified facts only.
-// The LLM drafts wording; code picks the facts and checkDraft removes every untraceable line.
+// /resume?offer=<id> — the resume and cover letter tailored to one job, built from verified facts only.
+// Opened from a job ("Tailor resume for this job") or from an application; it has no menu entry, and without a
+// known job it sends the person to Jobs to pick one. The LLM drafts wording; code picks the facts and checkDraft
+// removes every untraceable line.
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,16 +14,16 @@ import { findApplicationByOffer, listApplicationsWithEvents } from "@/lib/applic
 import { HISTORY_CAVEAT, nextDraftSuggestions, toHistoryItems } from "@/lib/next-draft";
 import { listSnapshots } from "@/lib/snapshots";
 import { formatDate } from "@/lib/format";
-import { getJob, searchJobs } from "@/lib/jobs";
+import { getJob } from "@/lib/jobs";
 import { getProfile, listProjects } from "@/lib/profile";
 import { buildFacts } from "@/lib/resume-facts";
 import { getResume } from "@/lib/resumes";
 import { Editor } from "./editor";
 import { Preview, type EvidenceMap } from "./preview";
 import { SendButton } from "./send-button";
-import { SetupForm, type JobOption } from "./setup-form";
+import { GenerateForm } from "./generate-form";
 
-/** "What to try next" from the student's own history (pitch slide 8), as a short tip next to the job picker. */
+/** "What to try next" from the student's own history (pitch slide 8), as a short tip next to Generate. */
 async function HistoryAdvice() {
   const [applications, snapshots] = await Promise.all([listApplicationsWithEvents(), listSnapshots()]);
   const advice = nextDraftSuggestions(toHistoryItems(applications, snapshots)).filter(
@@ -66,26 +69,16 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
     );
   }
 
-  const search = await searchJobs(profile);
-  const options: JobOption[] = search.items.slice(0, 20).map((job) => ({
-    id: job.id,
-    label: `${job.title} · ${job.employer ?? "Employer not listed"} · ${job.score ?? "–"}`,
-  }));
-  // An unknown ?offer= falls back to the best match, so the picker and Generate always agree.
-  const requested = offerId ? await getJob(offerId, profile) : null;
-  const selectedId = (requested ? offerId : "") || options[0]?.id || "";
-
-  const stored = selectedId ? await getResume(selectedId) : null;
-  const job = selectedId ? await getJob(selectedId, profile) : null;
-  // A job opened from its page or from Applications may rank below the top 20; it stays selectable.
-  if (job && !options.some((option) => option.id === job.id)) {
-    options.unshift({ id: job.id, label: `${job.title} · ${job.employer ?? "Employer not listed"} · ${job.score ?? "–"}` });
-  }
+  // The resume is always for one job; a missing or unknown ?offer= goes back to the job list.
+  const job = offerId ? await getJob(offerId, profile) : null;
+  if (!job) redirect("/jobs");
+  const selectedId = job.id;
+  const stored = await getResume(selectedId);
   const projects = await listProjects();
-  const sent = selectedId ? await findApplicationByOffer(selectedId) : null;
+  const sent = await findApplicationByOffer(selectedId);
 
   let evidenceMap: EvidenceMap = {};
-  if (stored && job) {
+  if (stored) {
     const { facts } = buildFacts(profile, projects, { requirements: job.requirements });
     evidenceMap = Object.fromEntries(facts.map((fact) => [fact.id, fact.source]));
   }
@@ -94,16 +87,20 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-6">
         <Card>
-          {options.length > 0 ? (
-            <SetupForm options={options} selectedId={selectedId} hasDraft={stored !== null} />
-          ) : (
-            <p className="text-sm text-slate-600">
-              No jobs match your preferences yet.{" "}
-              <Link href="/preferences" className="text-blue-700 underline">
-                Edit preferences
-              </Link>
-            </p>
-          )}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">Tailored for</p>
+              <h2 className="text-lg font-semibold text-slate-900">{job.title}</h2>
+              <p className="text-sm text-slate-600">
+                {job.employer ?? "Employer not listed"}
+                {job.score !== null ? ` · match ${job.score}` : ""} ·{" "}
+                <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="text-blue-700 underline">
+                  View job
+                </Link>
+              </p>
+            </div>
+            <GenerateForm offerId={selectedId} hasDraft={stored !== null} />
+          </div>
           <HistoryAdvice />
         </Card>
 
@@ -211,7 +208,7 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
   return (
     <>
       <PageHeader
-        title="Resume"
+        title="Tailored resume"
         subtitle="Written from your verified facts. Skills you have not verified are removed and listed."
       />
       <Suspense fallback={<p className="text-sm text-slate-500">Loading resume…</p>}>

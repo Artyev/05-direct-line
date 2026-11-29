@@ -103,7 +103,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `/experience` | Profile → Experience: skills, projects, and the "To review" tab |
 | `/interview` | Profile → Skills interview: one code-chosen question at a time (quick replies or free text), Undo on every save, "keep it current" updates with Confirm |
 | `/integrations` | Profile → Sources: past imports and links to the import pages |
-| `/resume?offer=<id>&tab=resume\|letter&evidence=1` | Resume + cover letter for one job, built from verified facts; editor, preview, evidence toggle, **Approve & send to JobBoard** |
+| `/resume?offer=<id>&tab=resume\|letter&evidence=1` | Tailored resume + cover letter for one job (opened from the job or an application, no menu entry; without a known job → `/jobs`), built from verified facts; editor, preview, evidence toggle, **Approve & send to JobBoard** |
 | `/api/resume/[offerId]/pdf` | Downloads the stored resume as an A4 PDF; 404 JSON when no resume exists |
 | `/applications?status=&q=&id=` | Applications sent to JobBoard: **Connect email (demo)** → SIMULATED inbox + Sync, emails matched to applications ("Needs your confirmation" when unsure), Auto mode card (only when auto mode is on), history panel *What was sent → What happened → What to try next*, opt-in group insights (SIMULATED cohort) |
 | `/preferences` | About you, what jobs to look for, how to apply (review / auto + threshold), daily search time, privacy |
