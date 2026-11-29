@@ -1,4 +1,4 @@
-// /receipt — the Hassle Receipt: what Direct Line did for this user, with every number labelled
+// /receipt — the Hassle Receipt: what JobMaxxer did for this user, with every number labelled
 // MEASURED (the app's own timestamps and counts) or ESTIMATED (the manual baseline, source stated).
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { listApplications } from "@/lib/applications";
 import { searchJobs } from "@/lib/jobs";
 import { getProfile } from "@/lib/profile";
-import { buildReceipt, MANUAL_SOURCE, formatMinutes } from "@/lib/receipt";
+import { buildReceipt, MANUAL_SOURCE, SEARCH_CONTEXT, formatMinutes } from "@/lib/receipt";
 
 type NumberKind = "Measured" | "Estimated";
 
@@ -45,7 +45,7 @@ async function ReceiptBody() {
     return (
       <EmptyState
         title="Create your profile first"
-        description="The receipt counts what Direct Line did for you, so it needs your profile."
+        description="The receipt counts what JobMaxxer did for you, so it needs your profile."
         actions={<LinkButton href="/onboarding">Start onboarding</LinkButton>}
       />
     );
@@ -67,7 +67,7 @@ async function ReceiptBody() {
     return (
       <EmptyState
         title="Send an application to see your receipt"
-        description="The receipt compares the manual process with what Direct Line did for you."
+        description="The receipt compares the manual process with what JobMaxxer did for you."
         actions={<LinkButton href="/jobs">Find a job</LinkButton>}
       />
     );
@@ -77,7 +77,7 @@ async function ReceiptBody() {
     <div className="max-w-2xl">
       <Card className="border-dashed">
         <div className="mb-2 border-b border-slate-200 pb-4">
-          <p className="font-mono text-xs tracking-widest text-slate-500 uppercase">Direct Line · Hassle Receipt</p>
+          <p className="font-mono text-xs tracking-widest text-slate-500 uppercase">JobMaxxer · Hassle Receipt</p>
           <p className="mt-1 text-sm text-slate-600">{profile.name}</p>
         </div>
 
@@ -111,7 +111,7 @@ async function ReceiptBody() {
           kind="Estimated"
           label="Time saved"
           value={`${receipt.savedMinutesMin}–${receipt.savedMinutesMax} min`}
-          note="Manual baseline minus the measured time Direct Line took."
+          note="Manual baseline minus the measured time JobMaxxer took."
         />
       </Card>
 
@@ -123,13 +123,37 @@ async function ReceiptBody() {
   );
 }
 
+/** "The work adds up" — the context figures from the pitch deck (slide 3), each labelled with its kind and source. */
+function SearchContext() {
+  return (
+    <section aria-labelledby="search-context" className="mb-8">
+      <h2 id="search-context" className="eyebrow mb-3">
+        The repeated work of a job search
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {SEARCH_CONTEXT.map((figure) => (
+          <Card key={figure.label}>
+            <p className="text-sm font-medium text-slate-900">{figure.label}</p>
+            <p className="mt-3 text-3xl font-semibold text-blue-700">{figure.value}</p>
+            <p className="text-sm text-slate-600">{figure.caption}</p>
+            <p className="mt-3 border-t border-slate-200 pt-2 text-xs text-slate-500">
+              <span className="font-medium text-amber-700">{figure.kind}</span> · {figure.source}
+            </p>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function ReceiptPage() {
   return (
     <>
       <PageHeader
         title="Hassle Receipt"
-        subtitle="What Direct Line did for you, with every number labelled measured or estimated."
+        subtitle="What JobMaxxer did for you, with every number labelled measured or estimated."
       />
+      <SearchContext />
       <Suspense fallback={<p className="text-sm text-slate-500">Loading receipt…</p>}>
         <ReceiptBody />
       </Suspense>

@@ -1,8 +1,9 @@
 "use client";
-// Breadcrumb "Direct Line › Page" in the top bar; the page name comes from the NAV config and the current path.
+// Breadcrumb "JobMaxxer › Page" in the top bar; the page name comes from the NAV config and the current path.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { INTEGRATIONS_ITEM, NAV } from "@/components/nav";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export function Breadcrumb() {
   const pathname = usePathname();
@@ -14,7 +15,7 @@ export function Breadcrumb() {
       <ol className="flex items-center gap-2">
         <li>
           <Link href="/" className="text-slate-500 hover:text-slate-900">
-            Direct Line
+            {PRODUCT_NAME}
           </Link>
         </li>
         {item ? (

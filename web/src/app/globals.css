@@ -17,3 +17,104 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/*
+ * JobMaxxer "glass" theme (matches the pitch deck): deep navy → violet background, translucent cards, light text.
+ * Scoped to `.theme-glass` (the app shell and onboarding); JobBoard keeps its own light look.
+ * Tailwind v4 colours are CSS variables, so remapping the palette here restyles every page without per-page edits.
+ * Rules below are unlayered on purpose: they win over Tailwind's layered utilities.
+ */
+.theme-glass {
+  color-scheme: dark;
+  --color-slate-50: rgb(255 255 255 / 0.035);
+  --color-slate-100: rgb(255 255 255 / 0.06);
+  --color-slate-200: rgb(255 255 255 / 0.12);
+  --color-slate-300: rgb(255 255 255 / 0.22);
+  --color-slate-400: #8a92b8;
+  --color-slate-500: #9ba3c8;
+  --color-slate-600: #b6bcd9;
+  --color-slate-700: #ced3eb;
+  --color-slate-800: #e1e4f5;
+  --color-slate-900: #f2f3fc;
+  --color-blue-50: rgb(129 140 248 / 0.12);
+  --color-blue-100: rgb(129 140 248 / 0.2);
+  --color-blue-200: rgb(129 140 248 / 0.38);
+  --color-blue-500: #8b93ff;
+  --color-blue-700: #6d5efc;
+  --color-blue-800: #5a48f0;
+  --color-blue-900: #4334c9;
+  --color-amber-50: rgb(251 191 36 / 0.1);
+  --color-amber-100: rgb(251 191 36 / 0.18);
+  --color-amber-200: rgb(251 191 36 / 0.32);
+  --color-amber-300: rgb(251 191 36 / 0.45);
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-green-50: rgb(52 211 153 / 0.1);
+  --color-green-100: rgb(52 211 153 / 0.18);
+  --color-green-200: rgb(52 211 153 / 0.32);
+  --color-green-700: #6ee7b7;
+  --color-green-800: #a7f3d0;
+  --color-red-50: rgb(248 113 113 / 0.1);
+  --color-red-100: rgb(248 113 113 / 0.18);
+  --color-red-200: rgb(248 113 113 / 0.32);
+  --color-red-300: rgb(248 113 113 / 0.45);
+  --color-red-500: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  color: var(--color-slate-900);
+  background:
+    radial-gradient(1100px 620px at 88% -8%, rgb(139 92 246 / 0.32), transparent 62%),
+    radial-gradient(900px 600px at -8% 108%, rgb(56 189 248 / 0.14), transparent 60%),
+    linear-gradient(160deg, #0a0f2e 0%, #141a46 48%, #251a58 100%);
+  background-attachment: fixed;
+}
+
+/* Cards and inputs: frosted glass instead of white. */
+.theme-glass .bg-white {
+  background-color: rgb(255 255 255 / 0.055);
+  backdrop-filter: blur(14px);
+}
+.theme-glass .shadow-sm,
+.theme-glass .shadow {
+  box-shadow: 0 8px 30px rgb(5 8 30 / 0.35);
+}
+
+/* Elements that were dark on the light theme: table headers, code/evidence boxes. */
+.theme-glass .bg-\[\#1E293B\] {
+  background-color: rgb(255 255 255 / 0.08);
+}
+.theme-glass .bg-slate-900 {
+  background-color: rgb(4 6 24 / 0.62);
+}
+.theme-glass .bg-\[\#EEF3FE\] {
+  background-color: rgb(129 140 248 / 0.12);
+}
+
+/* Text colours whose palette slot now holds a translucent background value, or that need more contrast. */
+.theme-glass .text-slate-100,
+.theme-glass .text-slate-200,
+.theme-glass .text-slate-300 {
+  color: #e1e4f5;
+}
+.theme-glass .text-blue-700 {
+  color: #aab4ff;
+}
+.theme-glass .text-blue-800,
+.theme-glass .text-blue-900 {
+  color: #c9cfff;
+}
+
+/* Primary buttons: the deck's violet → indigo accent. */
+.theme-glass .bg-blue-700 {
+  background-image: linear-gradient(135deg, #7c5cff 0%, #5b6cff 100%);
+}
+
+/* Small mono "eyebrow" labels, as on the slides (THE WORKFLOW, SKILL GAPS …). */
+.theme-glass .eyebrow {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
