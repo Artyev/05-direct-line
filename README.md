@@ -7,8 +7,9 @@ A student spends 10–30 minutes on every application: reading the offer, compar
 the CV and a letter. They repeat this dozens of times. JobMaxxer removes that routine **without letting the AI
 invent anything**:
 - every requirement is shown with a verbatim quote from the offer;
-- every CV line is traced to a fact the student confirmed;
-- nothing is sent until the student approves it.
+- every project line on the CV is traced to a fact the student confirmed, and sentences naming a skill the student has
+  not confirmed are removed by code;
+- nothing is sent until the student clicks to approve it.
 
 | | |
 |---|---|
@@ -30,7 +31,7 @@ deck slide by slide.
 | 6 | Scan repos and chat history (skills, technologies, projects) | `/onboarding/import/*`: GitHub / local git, Claude Code & Codex `.jsonl`, CV PDF; a Git import also adds the repo as a project |
 | 6 | One-time skills interview; keep it current in chat | `/interview`: the code asks, GLM classifies, code validates, every save can be undone |
 | 6 | Tailor the CV (Harvard / MIT / Europass guidelines, lead with relevant work) | `/resume`: verified facts only, irrelevant projects left out, PDF |
-| 6 | Rank vacancies; apply manually or auto-apply at 90 %+ | `/jobs`, **Approve & send** → JobBoard API, Auto mode |
+| 6 | Rank vacancies; apply one by one or in a batch above a threshold (e.g. 90) | `/jobs`, **Approve & send** → JobBoard API; Auto mode = one click sends every job above the threshold (max 5), it never sends on its own |
 | FigJam | Search once a day at 20:00 or run it now; report by e-mail | Jobs header **Run now**, in-process scheduler, `/reports` (the e-mail is SIMULATED) |
 | 7 | Skill gaps; weekly goals; email integration | `/skills`, `/goals`, the demo inbox on `/applications` (SIMULATED) |
 | 8 | What was sent → what happened → what to try next; opt-in group insights | `/applications` panel and the resume page (next draft), a SIMULATED opt-in cohort (incl. which project to feature) |
@@ -41,13 +42,76 @@ deck slide by slide.
 |---|---|---|
 | Requirements per offer (offline pipeline) | GLM-5.3 on Perun | each skill's quote must occur in the offer text (`evidence_ok`) |
 | Skill proposals from imports | GLM-5.3 | the quote must occur in the source; "who did it" is corrected by code (a request to the AI is an AI action, and commits of unknown authors are *unclear*) |
-| Resume + cover letter | GLM-5.3 | `checkDraft` removes any line without a known fact, any sentence naming an unverified skill, non-public links and leaked ids; the skills list is built by code |
+| Resume + cover letter | GLM-5.3 | `checkDraft` removes any project line without a known fact, any sentence (summary, bullets, letter) naming a skill the student has not confirmed, non-public links and leaked ids; the skills list is built by code |
 | Skills interview (`/interview`) | GLM-5.3 | questions are chosen and ordered by code; a free-text answer is classified, then `validateClassification` applies code rules (an explicit denial such as "AI wrote it" can never be *verified*; *verified*/*partial* need a contribution); an update's skill name must occur in the student's own text; nothing is saved without a clear answer or Confirm, and every save can be undone |
 | Skill guide fallback | GLM-5.3 | shape validation; labelled "AI-generated guide" |
 | **Match score, skill gaps, flags** | **none** | deterministic rules (`lib/matching.ts`, `lib/gaps.ts`), so the same input always gives the same, explainable number |
 
 Every LLM call has a timeout, retries, a non-empty check and a typed error. If the LLM is unavailable, imports fall back
 to file signals and the resume falls back to a deterministic template draft. **The app runs without an API key.**
+
+## Challenge 5 checklist
+
+What the brief asks (deck slide 3) and where to see it. The flow in row 02 is exactly what `npm run e2e` walks through.
+
+| # | Requirement | Where it is in JobMaxxer |
+|---|---|---|
+| 01 | **Meaningful hassle** — one person, one trigger, one task | An IT student in Slovakia (**person**) finds a job offer they want (**trigger**) and has to tailor a CV and letter to it and apply (**task**): 10–30 min each, repeated dozens of times. |
+| 02 | **Working thin slice** — UI connected to logic, one flow from input to usable outcome | Input: GitHub repo / session files / CV PDF → skills interview (`/interview`) → ranked offers (`/jobs`) → job detail with quoted requirements → **Tailor resume** → **Generate** (resume + Slovak/English letter + PDF) → **Approve & send** → `POST /api/board/applications` → record on `/applications` and on JobBoard (`/board/applications/[id]`). |
+| 03 | **AI-supported result** — not chat only | GLM-5.3 reads imports, classifies interview answers and drafts the resume and letter; the result is a PDF and a sent application. Code checks every AI output ([table above](#how-the-ai-is-used-and-how-it-is-kept-honest)). |
+| 04 | **Hassle Receipt** — before vs. after, every figure labelled | [Hassle Receipt](#hassle-receipt) below; the in-app version is `/receipt`. |
+| 05 | **Non-ideal case** — missing input, ambiguity or failed action | [Non-ideal cases](#non-ideal-cases) below: 10 cases, each with the app's answer. |
+| 06 | **Human control** — uncertainty visible, human review, drafts vs. simulations vs. completed actions | [Human control and what stays manual](#human-control-and-what-stays-manual) below. |
+
+## Hassle Receipt
+
+One application, before and after (same figures as the pitch deck, slide 15). **Measured** = counted or timed in the
+prototype (e2e run, app timestamps); **Estimated** = team estimate; **Simulated** = JobBoard, the employer inbox and
+the demo student's history.
+
+| What | Before (manual) | With JobMaxxer |
+|---|---|---|
+| Manual steps | ≈ 9: find, read, pick projects, edit CV, write letter, export, open portal, fill form, upload — *Estimated* | 3 clicks: Tailor resume → Generate → Approve & send — *Measured* |
+| Active human time | 10–30 min per application — *Estimated* | ≈ 2–4 s to draft (*Measured*, e2e and QA runs) + 1–3 min to review (*Estimated*) |
+| Re-entry and handovers | CV retyped per site; 3–4 tools (portal, chatbot, editor, sheet) — *Estimated* | Profile entered once (*Measured*); sent by API to JobBoard and replies matched to applications (*Simulated*) |
+| Review and corrections | Check every AI-written line for invented skills — *Estimated* | The claim check removes sentences naming a skill you have not confirmed and lists them (*Measured*: count on `/receipt`); the student still reads the wording before sending |
+
+Context on `/receipt`: 10–30 min per application (*Estimated*), 102 days median to a first offer (*External*: Huntr
+Q3 2026 report, 667 users), 10–100 h over a search of 60–200 applications (*Illustrative*).
+
+## Non-ideal cases
+
+| Case | What JobMaxxer does |
+|---|---|
+| No AI key, or the LLM fails | Imports fall back to file signals, the resume to a deterministic template draft (labelled), the interview's quick replies keep working; every LLM call has a timeout, retries and a non-empty check. A CV PDF import without AI finds nothing (known limitation). |
+| Unclear interview answer | One follow-up question; if still unclear, the skill stays open — nothing is saved. |
+| "The AI wrote it, I only ran it" | Code rule: an explicit denial can never become *verified*; an own action ("I ran…") is at most *partial*. |
+| Offer names no concrete technology | "Not enough data to score" instead of an invented number. |
+| Offer says junior but asks for 2+ years | Reality check flag on the job, with its evidence; the job is not hidden. |
+| A skill you have not confirmed appears in the resume (typed or written by the AI) | The sentence is removed and listed with the reason (checks skills the job asks for and skills in your profile). |
+| JobBoard down or slow | "JobBoard did not answer within 15 seconds. Nothing was sent — try again." / "Could not reach JobBoard…"; no application is recorded. |
+| Sending twice to the same job | Refused before the call: "Already sent on …". |
+| An e-mail that names the employer but not the role | Not applied automatically; it waits under "Needs your confirmation". |
+| Wrong or missing form input, wrong or empty file | A clear message next to the field (profile, preferences, imports, JobBoard apply form); the typed values are kept on the profile and preferences forms. |
+
+## Human control and what stays manual
+
+**The student decides:**
+- every skill: *verified*, *partly verified* or *no experience* (in the interview or on cards); every answer can be undone;
+- every application: the resume is a **draft** (editable, with "Show evidence") until **Approve & send**;
+- Auto mode only selects jobs above the student's threshold; the student still clicks **Prepare & send** (max 5);
+- unsure e-mail matches are confirmed or dismissed by the student.
+
+**Drafts, simulations and completed actions look different:**
+- draft = the resume editor before sending;
+- simulated = everything marked **SIMULATED** or **Demo data** (JobBoard banner, employer replies and e-mails, cohort, the demo student, report e-mail);
+- completed = a sent application with its date, the JobBoard id and a snapshot of what was sent.
+
+**What remains manual:**
+- applying on real portals (JobBoard stands in for them);
+- interviews and replies to employers;
+- judging one's own skills: *Verified* means *confirmed by the student* on the evidence shown, not checked by a third party;
+- offers outside the 28 Nov 2026 snapshot.
 
 ## Repository
 
@@ -194,7 +258,10 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | Part | Status |
 |---|---|
 | Job offers | **Real** public listings from profesia.sk, snapshot 28 Nov 2026; recruiter names, e-mails and phone numbers removed (shown as `[contact removed]`, `[e-mail removed]` …) |
-| Skills and flags per offer | **Measured** — extracted by an LLM (Perun, GLM-5.3) and kept only when the verbatim quote is found in the offer |
+| Skills per offer | **AI + checked** — extracted by an LLM (Perun, GLM-5.3) and kept only when the verbatim quote is found in the offer |
+| Role family, seniority / junior, work mode, languages, years of experience per offer | **AI, not quote-checked** — classified by the same LLM pass; the "1 018 IT offers" and "210 junior" counts and the junior filter depend on it |
+| Reality-check flags | **Computed** by rules over the snapshot (`pipeline/flag_offers.py`); a salary-vs-market flag is computed but hidden as too noisy |
+| Minimum salary | **Estimated** where converted (CZK at 25 per EUR, hourly × 168 h, yearly ÷ 12) |
 | Candidate profile | **Created by the user** in onboarding; starts empty, so every score is low or "not enough data" until experience is added |
 | Candidate profile (Alex Kovac) | **Simulated** demo candidate — inserted only when the user clicks "Load demo profile" (`lib/demo-profile.ts`), never seeded automatically |
 | Match score | **Computed** by rules in `lib/matching.ts` (deterministic, no LLM) |
@@ -215,9 +282,10 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | What was sent (CV version, highlighted project) | **Measured** — snapshot of the resume actually sent, recorded with the application |
 | What to try next | **Computed** from the student's own history (counts shown, n ≥ 2 per group, "correlation, not cause") |
 | Group insights | **SIMULATED** — 40 synthetic students hard-coded in `lib/cohort-sim.ts`; opt-in toggle only; every number labelled SIMULATED |
-| Hassle Receipt | **Measured / estimated labels per number**: counts and medians come from the app's own timestamps; the manual baseline is an estimate with its source stated |
+| Hassle Receipt | **Measured / estimated / external / illustrative label per number**: counts and medians come from the app's own timestamps and the claim check; the manual baseline is an estimate with its source stated |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
-| Applications | **Simulated** — stored locally, never sent to employers; every screen says so |
+| Applications | **Simulated** — stored locally and sent only to JobBoard, never to employers; their later statuses (Interview / Offer / Rejected) come from simulated replies |
+| Demo story | **SIMULATED** — "Load demo profile" also writes 7 past applications with outcomes, matched e-mails, weekly goals, three past search runs and open import findings (`lib/demo-story.ts`); the top bar says "Demo data" |
 | Daily search | **Real** re-scoring of the snapshot for your profile at the chosen time (in-process scheduler, runs while the app runs) or on **Run now**; compares with the previous run |
 | Daily search report e-mail | **SIMULATED** — written and stored on `/reports`, not sent (no mail server configured) |
 
@@ -255,7 +323,7 @@ analysis steps on the snapshot reproduces that file exactly:
 | Scrape | profesia.sk listings (IT, internship, technology categories), robots.txt-allowed URLs only, 1 request/s, resumable; recruiter names, e-mails and phones stripped | 1 308 offers, 28 Nov 2026 |
 | Filter | IT roles located in Slovakia | **1 018 offers**, 210 junior-friendly |
 | Extract | GLM-5.3 (Perun) lists must / nice-to-have skills and languages, **each with a verbatim quote**; code keeps a skill only when the quote is found in the offer | 11 425 skills, ~1.5k tokens per offer, ~2.6M tokens total |
-| Flags | rules over the whole market: "junior but 2+ years" (43 of 210 junior offers), "requirement overload" (> P90 must-haves), and others; each flag carries its evidence | 665 offers flagged |
+| Flags | rules over the whole market: "junior but 2+ years" (43 of 210 junior offers), "requirement overload" (> P90 must-haves), and others; each flag carries its evidence | 665 offers flagged, 321 with a flag shown in the app (517 salary-vs-market flags are hidden as too noisy) |
 
 What this means for the numbers in the app: **counts are measured** on this snapshot (one portal, one date). Offers
 that name no concrete technology get no skills and show "not enough data to score"; nothing is inferred.
