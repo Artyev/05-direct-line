@@ -116,6 +116,12 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   is Jobs, Skills, Profile, Applications + Preferences. `/resume?offer=` opens from the job ("Tailor resume for this
   job") or from an application; it belongs to Jobs (`pages` in `components/nav.ts`, breadcrumb "Jobs › Tailored
   resume") and without a known job redirects to `/jobs`. The job picker on the page was removed.
+- **Resume guidelines (2026-11-29, user request):** the resume prompt follows rules distilled from Harvard FAS
+  "AI for Resumes and Cover Letters", MIT CAPD "Sample resumes" + "Using AI for your resume and CV", and Europass
+  "Create your Europass CV" (`lib/resume-guidelines.ts`, each rule with URL + short verbatim quote; pages are not
+  fetched at runtime). 4 rules are guaranteed by code (facts only, claim check, relevance filter, skills list), 6 go
+  into the prompt; the model returns `guidelines` ids (required, first JSON key — without that GLM omitted them),
+  unknown ids are dropped. `/resume` lists them with source links; AI ones are labelled "as it reports".
 - **Logic audit fixes (2026-11-29):** import buttons 404'd (`/import/*`); re-imports duplicated open proposals;
   auto-send trusted posted ids (now recomputed on the server, `lib/auto-send.ts`); forms lost input after a
   validation error (actions echo `values`); interview Undo refused when the skill changed after that answer;

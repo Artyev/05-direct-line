@@ -35,7 +35,13 @@ function parseDraft(json: string): ResumeDraft | null {
     if (typeof raw.headline !== "string" || typeof raw.summary !== "string") return null;
     if (!isObject(raw.coverLetter) || typeof raw.coverLetter.text !== "string") return null;
     if (!Array.isArray(raw.projects) || !Array.isArray(raw.skills) || !Array.isArray(raw.removed)) return null;
-    return { ...(raw as unknown as ResumeDraft), leftOutProjects: parseLeftOut(raw.leftOutProjects) };
+    return {
+      ...(raw as unknown as ResumeDraft),
+      leftOutProjects: parseLeftOut(raw.leftOutProjects),
+      guidelines: Array.isArray(raw.guidelines)
+        ? raw.guidelines.filter((id): id is string => typeof id === "string")
+        : undefined,
+    };
   } catch {
     return null;
   }

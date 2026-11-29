@@ -8,6 +8,7 @@ import { chatJson } from "./llm";
 import type { ReqMatch } from "./matching";
 import type { Profile } from "./profile";
 import { relevantSkillFacts, type Fact } from "./resume-facts";
+import { CODE_GUIDELINE_IDS, guidelinesPrompt, parseAppliedGuidelines } from "./resume-guidelines";
 import type { LeftOutProject } from "./resume-relevance";
 import { coveredKeys, skillKey } from "./skills";
 import { collapseWhitespace, isObject } from "./value";
@@ -30,6 +31,11 @@ export type ResumeDraft = {
   generator: "ai" | "template";
   /** Projects not used for this job (resume-relevance.ts). Optional: drafts stored before tailoring lack it. */
   leftOutProjects?: LeftOutProject[];
+  /**
+   * Ids of the resume guidelines this draft follows (resume-guidelines.ts): the code-guaranteed ones plus the ones the
+   * model reported. Optional: drafts stored before guidelines lack it.
+   */
+  guidelines?: string[];
 };
 
 export type JobForDraft = {
@@ -245,6 +251,7 @@ export function checkDraft(
     removed,
     generator: draft.generator,
     leftOutProjects: draft.leftOutProjects ?? [],
+    guidelines: draft.guidelines,
   };
 }
 
@@ -294,6 +301,7 @@ export function templateDraft(facts: Fact[], job: JobForDraft, profile: Profile,
     coverLetter: { language, text: coverLetter },
     removed: [],
     generator: "template",
+    guidelines: [...CODE_GUIDELINE_IDS],
   };
 }
 
@@ -306,15 +314,16 @@ Rules:
 - Cite the id of every fact you use in "factIds" ONLY — never write fact ids like "(s:java)" into the text.
   Never invent a fact, a skill, a year or a number.
 - The resume (headline, summary, bullets) is always in English; only the cover letter uses the requested language.
-- Style: Europass/MIT — action + context + result, strongest relevant experience first.
+- Follow these resume guidelines (Harvard career services, MIT CAPD, Europass), strongest relevant experience first:
+${guidelinesPrompt()}
 - Never use words like "expert", "guru", "ninja". Never state years of experience unless a fact states them.
 - A fact with strength "partial" must be worded as what the person actually did
   (e.g. "debugged PostgreSQL queries"), never as something they designed or led.
 - Write for an employer: do not paste raw evidence (file names, annotations, dependency ids, commit counts
   like "142 commits") and do not mention AI tools or what an AI generated — just leave that part out.
-- Answer with JSON only: {"headline": string, "summary": string,
+- Answer with JSON only: {"guidelines": string[], "headline": string, "summary": string,
   "projects": [{"factId": string, "bullets": [{"text": string, "factIds": string[]}]}],
-  "coverLetter": string}.`;
+  "coverLetter": string}. "guidelines" is required: the ids in [brackets] above that this draft applies.`;
 
 function buildUserPrompt(facts: Fact[], job: JobForDraft, profile: Profile, language: "sk" | "en"): string {
   const factLines = facts.map((fact) => `- ${fact.id} [${fact.kind}/${fact.strength}] ${fact.text}`).join("\n");
@@ -338,6 +347,7 @@ type RawDraft = {
   summary: string;
   projects: { factId: string; bullets: DraftBullet[] }[];
   coverLetter: string;
+  guidelines: string[];
 };
 
 function validateRaw(value: unknown): RawDraft | null {
@@ -360,7 +370,7 @@ function validateRaw(value: unknown): RawDraft | null {
         return [{ factId: item.factId, bullets }];
       })
     : [];
-  return { headline, summary, projects, coverLetter };
+  return { headline, summary, projects, coverLetter, guidelines: parseAppliedGuidelines(value.guidelines) };
 }
 
 /** Turns a validated LLM answer into a checked draft (project names and URLs come from the facts, not the LLM). */
@@ -387,6 +397,7 @@ function fromRaw(
     coverLetter: { language, text: raw.coverLetter },
     removed: [],
     generator: "ai",
+    guidelines: [...CODE_GUIDELINE_IDS, ...raw.guidelines],
   };
   return checkDraft(draft, facts, job, profile, relevantSkillKeys);
 }
@@ -401,8 +412,10 @@ export async function draftResume(
 ): Promise<ResumeDraft> {
   const language = offerLanguage(job);
   const result = await llm(SYSTEM_PROMPT, buildUserPrompt(facts, job, profile, language), validateRaw);
-  if (!result.ok) return templateDraft(facts, job, profile, relevantSkillKeys);
-  return fromRaw(result.value as RawDraft, language, facts, job, profile, relevantSkillKeys);
+  // Validated again here so an injected LLM function cannot bypass the shape check.
+  const raw = result.ok ? validateRaw(result.value) : null;
+  if (!raw) return templateDraft(facts, job, profile, relevantSkillKeys);
+  return fromRaw(raw, language, facts, job, profile, relevantSkillKeys);
 }
 
 /** Rewrites a draft following a user instruction; the result still goes through checkDraft. Null when the LLM fails. */
@@ -423,8 +436,9 @@ ${JSON.stringify({ headline: draft.headline, summary: draft.summary, projects: d
 
 Instruction: ${instruction}`;
   const result = await llm(SYSTEM_PROMPT, user, validateRaw);
-  if (!result.ok) return null;
-  const edited = fromRaw(result.value as RawDraft, language, facts, job, profile, relevantSkillKeys);
+  const raw = result.ok ? validateRaw(result.value) : null;
+  if (!raw) return null;
+  const edited = fromRaw(raw, language, facts, job, profile, relevantSkillKeys);
   return { ...edited, leftOutProjects: draft.leftOutProjects ?? [] };
 }
 
