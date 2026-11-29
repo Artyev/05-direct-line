@@ -6,6 +6,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addProposals, createImport } from "@/lib/proposals";
+import { listProjects, upsertProject } from "@/lib/profile";
+import { projectFromRepo } from "@/lib/import/project-from-repo";
 import { proposeSkills } from "@/lib/import/extract";
 import { readGithubRepo } from "@/lib/import/github";
 import { localRepoImportEnabled, readLocalRepo } from "@/lib/import/local-git";
@@ -37,6 +39,10 @@ async function ingest(digest: SourceDigest): Promise<ImportResult> {
     message: proposed.note ?? null,
   });
   addProposals(importId, proposed.proposals);
+  if (digest.project) {
+    const project = projectFromRepo(digest.project, await listProjects());
+    if (project) upsertProject(project);
+  }
   return { ok: true };
 }
 

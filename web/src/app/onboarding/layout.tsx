@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { BrandMark } from "@/components/brand-mark";
-import { PRODUCT_NAME } from "@/lib/brand";
+import { PRODUCT_NAME, TAGLINE } from "@/lib/brand";
 
 const plexSans = IBM_Plex_Sans({
   variable: "--font-plex-sans",
@@ -29,6 +29,7 @@ export default function OnboardingLayout({ children }: LayoutProps<"/onboarding"
           <Link href="/onboarding">
             <BrandMark />
           </Link>
+          <p className="ml-auto hidden text-sm text-slate-600 sm:block">{TAGLINE}</p>
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1160px] px-4 py-6 md:px-9 md:py-9">{children}</main>

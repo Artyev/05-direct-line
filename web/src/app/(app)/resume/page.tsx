@@ -7,7 +7,9 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LinkButton } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { findApplicationByOffer } from "@/lib/applications";
+import { findApplicationByOffer, listApplicationsWithEvents } from "@/lib/applications";
+import { HISTORY_CAVEAT, nextDraftSuggestions, toHistoryItems } from "@/lib/next-draft";
+import { listSnapshots } from "@/lib/snapshots";
 import { formatDate } from "@/lib/format";
 import { getJob, searchJobs } from "@/lib/jobs";
 import { getProfile, listProjects } from "@/lib/profile";
@@ -17,6 +19,29 @@ import { Editor } from "./editor";
 import { Preview, type EvidenceMap } from "./preview";
 import { SendButton } from "./send-button";
 import { SetupForm, type JobOption } from "./setup-form";
+
+/** "What to try next" from the student's own history (pitch slide 8), shown where the next draft is written. */
+async function HistoryAdvice() {
+  const [applications, snapshots] = await Promise.all([listApplicationsWithEvents(), listSnapshots()]);
+  const advice = nextDraftSuggestions(toHistoryItems(applications, snapshots)).filter(
+    (suggestion) => suggestion.status === "advice",
+  );
+  if (advice.length === 0) return null;
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold text-slate-900">From your past applications</h2>
+      <ul className="mt-3 space-y-3">
+        {advice.map((suggestion) => (
+          <li key={suggestion.id}>
+            <p className="text-sm font-medium text-slate-900">{suggestion.text}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{suggestion.evidence}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-slate-500">{HISTORY_CAVEAT}</p>
+    </Card>
+  );
+}
 
 async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "resume" | "letter"; evidence: boolean }) {
   await connection();
@@ -63,8 +88,12 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-6">
+        <HistoryAdvice />
         <Card>
           <h2 className="mb-4 text-lg font-semibold text-slate-900">Setup</h2>
+          <p className="-mt-2 mb-4 text-sm text-slate-600">
+            Drafts follow Europass and MIT guidance: project, action and result, most relevant work first.
+          </p>
           {options.length > 0 ? (
             <SetupForm options={options} selectedId={selectedId} />
           ) : (

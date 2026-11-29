@@ -27,12 +27,12 @@ deck slide by slide.
 |---|---|---|
 | 3 | 10–30 min per application, 102 days to a first offer, 10–100 h | `/receipt` (with labels and sources) |
 | 4 | Requirements per vacancy, proof of experience | `/jobs/[id]`: verbatim quotes, a status per requirement, Reality check |
-| 6 | Scan repos and chat history | `/onboarding/import/*`: GitHub / local git, Claude Code & Codex `.jsonl`, CV PDF |
+| 6 | Scan repos and chat history (skills, technologies, projects) | `/onboarding/import/*`: GitHub / local git, Claude Code & Codex `.jsonl`, CV PDF; a Git import also adds the repo as a project |
 | 6 | One-time skills interview; keep it current in chat | `/interview`: the code asks, GLM classifies, code validates, every save can be undone |
 | 6 | Tailor the CV (Europass / MIT, lead with relevant work) | `/resume`: verified facts only, irrelevant projects left out, PDF |
 | 6 | Rank vacancies; apply manually or auto-apply at 90 %+ | `/jobs`, **Approve & send** → JobBoard API, Auto mode |
 | 7 | Skill gaps; weekly goals; email integration | `/skills`, `/goals`, the demo inbox on `/applications` (SIMULATED) |
-| 8 | What was sent → what happened → what to try next; opt-in group insights | `/applications` panel, a SIMULATED opt-in cohort |
+| 8 | What was sent → what happened → what to try next; opt-in group insights | `/applications` panel and the resume page (next draft), a SIMULATED opt-in cohort (incl. which project to feature) |
 
 ## How the AI is used, and how it is kept honest
 

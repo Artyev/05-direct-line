@@ -50,7 +50,20 @@ export async function readDemoRepo(): Promise<ReaderResult> {
     );
     return {
       ok: true,
-      digest: { kind: "git", ref: DEMO_REF, title: "alex-k/partner-api (demo)", signals, ownCommits: true, text },
+      digest: {
+        kind: "git",
+        ref: DEMO_REF,
+        title: "alex-k/partner-api (demo)",
+        signals,
+        ownCommits: true,
+        text,
+        project: {
+          name: "partner-api",
+          url: "github.com/alex-k/partner-api",
+          isPublic: true,
+          description: "REST API for a partner catalog (SIMULATED demo snapshot)",
+        },
+      },
     };
   } catch {
     return { ok: false, error: "The demo repository files are missing from data/demo/partner-api." };
