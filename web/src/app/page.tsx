@@ -12,7 +12,7 @@ async function RedirectByProfile() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-slate-500">Opening Direct Line…</p>}>
+    <Suspense fallback={<p className="p-8 text-sm text-slate-500">Opening JobMaxxer…</p>}>
       <RedirectByProfile />
     </Suspense>
   );

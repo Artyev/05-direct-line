@@ -1,4 +1,4 @@
-// Direct Line app shell: left sidebar + top bar with breadcrumb and (for the demo profile) a "Demo data" label.
+// JobMaxxer app shell (glass theme, see globals.css): left sidebar + top bar with breadcrumb and (for the demo profile) a "Demo data" label.
 // IBM Plex fonts are applied here only; JobBoard keeps Geist.
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,7 +8,8 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { getProfile } from "@/lib/profile";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { ProfileChip } from "@/components/profile-chip";
-import { LogoMark } from "@/components/icons";
+import { BrandMark } from "@/components/brand-mark";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 
 const plexSans = IBM_Plex_Sans({
@@ -24,7 +25,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { template: "%s · Direct Line", default: "Direct Line" },
+  title: { template: `%s · ${PRODUCT_NAME}`, default: PRODUCT_NAME },
 };
 
 const DEMO_EMAIL = "alex.kovac@example.com";
@@ -48,17 +49,14 @@ async function DemoLabel() {
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className={`${plexSans.variable} ${plexMono.variable} min-h-screen bg-slate-50 font-sans text-slate-900`}>
+    <div className={`${plexSans.variable} ${plexMono.variable} theme-glass min-h-screen font-sans`}>
       <Suspense fallback={null}>
         <ProfileGuard />
       </Suspense>
       <div className="flex min-h-screen">
         <aside className="hidden w-[210px] shrink-0 flex-col border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex">
-          <Link href="/jobs" className="mb-8 flex items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-md bg-blue-700 text-white">
-              <LogoMark size={18} />
-            </span>
-            <span className="text-xl font-semibold">Direct Line</span>
+          <Link href="/jobs" className="mb-8">
+            <BrandMark />
           </Link>
           <Suspense fallback={<div className="h-64" />}>
             <SidebarNav />

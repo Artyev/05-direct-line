@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Direct Line",
+  title: "JobMaxxer",
   description: "Evidence-based job applications for IT juniors.",
 };
 
