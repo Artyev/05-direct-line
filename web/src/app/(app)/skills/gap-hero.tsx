@@ -1,6 +1,5 @@
 // Blue hero card for the selected gap: what it is, where to start, and what verifying it would change.
 // The amber variant covers the FigJam idea "can't" ≠ "can, but it isn't visible".
-import Link from "next/link";
 import type { SkillGap } from "@/lib/gaps";
 import type { SkillGuide } from "@/lib/skill-guide";
 import { LinkButton } from "@/components/ui/button";
@@ -21,7 +20,7 @@ export function GapHero({
   const mayAlreadyHaveIt =
     openProposal || gap.currentStatus === "needs_review" || gap.currentStatus === "partial";
   const verifyHref = openProposal
-    ? "/experience?tab=review"
+    ? "/interview"
     : `/experience?skill=${encodeURIComponent(gap.key)}`;
   const percent = total > 0 ? Math.round((gap.demand / total) * 100) : 0;
 
@@ -65,8 +64,8 @@ export function GapHero({
       <dl className="mt-5 grid gap-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs font-medium text-slate-600">Demand</dt>
-          <dd className="mt-1 font-mono text-sm text-slate-900">
-            {gap.demand} / {total} jobs mention {gap.name}
+          <dd className="mt-1 text-sm text-slate-900">
+            {gap.demand} of {total} jobs mention {gap.name}
           </dd>
           <div
             className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-blue-200"
@@ -80,30 +79,28 @@ export function GapHero({
           </div>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-600">New full matches</dt>
-          <dd className="mt-1 font-mono text-sm text-slate-900">
-            +{gap.newFullMatches} more jobs where you meet every must-have
-          </dd>
+          <dt className="text-xs font-medium text-slate-600">Average match gain</dt>
+          <dd className="mt-1 text-sm text-slate-900">about +{Math.round(gap.avgScoreGain)} points (estimated)</dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium text-slate-600">Average score gain</dt>
-          <dd className="mt-1 font-mono text-sm text-slate-900">
-            +{gap.avgScoreGain} estimated average score gain
-          </dd>
-        </div>
+        {gap.newFullMatches > 0 ? (
+          <div>
+            <dt className="text-xs font-medium text-slate-600">Completes</dt>
+            <dd className="mt-1 text-sm text-slate-900">
+              {gap.newFullMatches} {gap.newFullMatches === 1 ? "job" : "jobs"} where it is the only missing must-have
+            </dd>
+          </div>
+        ) : null}
       </dl>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <LinkButton href="/goals" variant={mayAlreadyHaveIt ? "secondary" : "primary"}>
+          Make it this week&apos;s goal
+        </LinkButton>
         {guide ? (
           <p className="text-xs text-slate-600">
             Difficulty: <span className="font-medium text-slate-900">{guide.difficulty}</span>
           </p>
-        ) : (
-          <span />
-        )}
-        <Link href="/goals" className="text-sm font-medium text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-500">
-          Turn this into a weekly goal →
-        </Link>
+        ) : null}
       </div>
     </section>
   );

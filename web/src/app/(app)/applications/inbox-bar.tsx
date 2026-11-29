@@ -13,7 +13,7 @@ import {
 
 const INITIAL: InboxActionResult = { ok: false };
 
-const DEMO_NOTE = "Demo inbox — emails are SIMULATED; a real version would use read-only Gmail/Outlook access.";
+const DEMO_NOTE = "SIMULATED demo inbox; a real version would read Gmail or Outlook, read-only.";
 
 function Status({ state }: { state: InboxActionResult }) {
   if (!state.message) return null;
@@ -68,9 +68,9 @@ export function InboxBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-medium text-slate-900">
-            Email connected · demo inbox · {lastSynced ? `last synced ${lastSynced}` : "not synced yet"}
+            Email connected · {lastSynced ? `last synced ${lastSynced}` : "not synced yet"}
           </p>
-          <p className="text-xs text-slate-600">{DEMO_NOTE} Each sync = one SIMULATED week.</p>
+          <p className="text-xs text-slate-600">{DEMO_NOTE} Each sync plays one week.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <form action={sync}>
@@ -79,9 +79,13 @@ export function InboxBar({
             </Button>
           </form>
           <form action={disconnect}>
-            <Button type="submit" variant="secondary" disabled={disconnecting}>
+            <button
+              type="submit"
+              disabled={disconnecting}
+              className="px-2 py-2 text-sm text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline disabled:opacity-60"
+            >
               Disconnect
-            </Button>
+            </button>
           </form>
         </div>
       </div>

@@ -16,7 +16,7 @@ export function statusLabel(status: ApplicationStatus): string {
 export function StatusIcon({ status }: { status: ApplicationStatus }) {
   if (status === "interview" || status === "offer") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-green-700">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-green-700">
         <CheckIcon size={16} />
         {LABELS[status]}
       </span>
@@ -24,14 +24,14 @@ export function StatusIcon({ status }: { status: ApplicationStatus }) {
   }
   if (status === "rejected") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-red-700">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-red-700">
         <MinusIcon size={16} />
         {LABELS[status]}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-slate-600">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-slate-600">
       <ClockIcon size={16} />
       {LABELS[status]}
     </span>

@@ -26,16 +26,17 @@ export function GoalCard({ item }: { item: StoredGoal }) {
         </p>
         <p className="mt-2 text-sm text-slate-600">{goal.why}</p>
       </div>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-800">
-        {goal.steps.map((step, index) => (
-          <li key={index}>{step}</li>
-        ))}
-      </ol>
+      <details open={status === "accepted"}>
+        <summary className="cursor-pointer text-sm text-blue-700">
+          {goal.steps.length} steps · {goal.estimate}
+        </summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-800">
+          {goal.steps.map((step, index) => (
+            <li key={index}>{step}</li>
+          ))}
+        </ol>
+      </details>
       <dl className="grid gap-2 text-sm">
-        <div>
-          <dt className="text-xs font-medium text-slate-500">Estimate</dt>
-          <dd className="font-mono text-slate-900">{goal.estimate}</dd>
-        </div>
         <div>
           <dt className="text-xs font-medium text-slate-500">How it is verified</dt>
           <dd className="text-slate-700">{goal.verify}</dd>

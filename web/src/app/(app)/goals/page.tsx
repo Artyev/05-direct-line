@@ -27,8 +27,8 @@ export default async function GoalsPage() {
   return (
     <div>
       <PageHeader
-        title={`Weekly goals — week of ${formatDate(weekStart)}`}
-        subtitle={`Take on a challenge: ${Object.values(KIND_LABELS).join(", ").toLowerCase()}. Built from the skill gaps in your ${totalJobs} matching jobs.`}
+        title="Weekly goals"
+        subtitle={`Week of ${formatDate(weekStart)} · ${Object.values(KIND_LABELS).join(", ").toLowerCase()}, from the skill gaps in your ${totalJobs} matching jobs.`}
       />
 
       {week.length === 0 ? (

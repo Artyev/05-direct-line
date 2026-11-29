@@ -13,3 +13,9 @@ export function formatDateTime(iso: string): string {
     ? iso
     : d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+
+/** "28 Nov" for table cells (the year is implied by the snapshot); unparseable input is returned unchanged. */
+export function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}

@@ -13,9 +13,8 @@ export function CohortCard({ optedIn }: { optedIn: boolean }) {
             Group insights <SimulatedLabel />
           </h2>
           <p className="mt-1 text-xs text-slate-600">
-            Opt-in. Would share only: role family, outcome (interview / offer / rejection / no reply) and CV features
-            (CV language, public project link yes/no, whether the CV led with a project matching the role). Never CV text,
-            letters, names or employers.
+            Opt-in (also in Preferences). Shares only role, outcome and CV features — never CV text, letters, names or
+            employers.
           </p>
         </div>
         <CohortToggle optedIn={optedIn} />
@@ -39,17 +38,17 @@ export function CohortCard({ optedIn }: { optedIn: boolean }) {
                     <th scope="col" className="py-1 font-medium">Rate</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-xs">
+                <tbody className="divide-y divide-slate-100 text-xs tabular-nums">
                   {insight.groups.map((group) => (
                     <tr key={group.label}>
-                      <td className="py-1 font-sans text-sm">{group.label}</td>
+                      <td className="py-1 text-sm">{group.label}</td>
                       <td className="py-1">n = {group.students}</td>
                       <td className="py-1">
                         {group.interviews} / {group.applications}
                       </td>
                       <td className="py-1">
                         {group.ratePercent === null ? "hidden (n too small)" : `${group.ratePercent} %`}{" "}
-                        <span className="font-sans">{group.simulated}</span>
+                        <span>{group.simulated}</span>
                       </td>
                     </tr>
                   ))}
