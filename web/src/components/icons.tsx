@@ -74,6 +74,15 @@ export function UserIcon(props: IconProps) {
   );
 }
 
+export function ChatBubbleIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+      <path d="M8 10h8M8 13h5" />
+    </svg>
+  );
+}
+
 export function SendIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

@@ -2,6 +2,7 @@
 import type { ComponentType, SVGProps } from "react";
 import {
   BriefcaseIcon,
+  ChatBubbleIcon,
   DocumentIcon,
   PlugIcon,
   ReceiptIcon,
@@ -24,6 +25,7 @@ export const NAV: NavItem[] = [
   { href: "/goals", label: "Weekly goals", icon: TargetIcon, enabled: true },
   { href: "/resume", label: "Resume", icon: DocumentIcon, enabled: true },
   { href: "/experience", label: "My experience", icon: UserIcon, enabled: true },
+  { href: "/interview", label: "Interview", icon: ChatBubbleIcon, enabled: true },
   { href: "/applications", label: "Applications", icon: SendIcon, enabled: true },
   { href: "/receipt", label: "Hassle Receipt", icon: ReceiptIcon, enabled: true },
 ];

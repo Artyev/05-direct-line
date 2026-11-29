@@ -40,6 +40,12 @@ Deck slide 4: "Is the implementation understandable and runnable? Are the UI and
   The resume keeps only projects whose text or linked skills (skill source names the repo) cover the job's
   requirement keys as whole words incl. IMPLIES (`lib/resume-relevance.ts`), max 3, at least 1; the rest are listed
   as "Left out for this job" and never reach the LLM.
+- **Skills interview `/interview` (2026-11-29, workstream B):** hybrid — code picks and orders the questions (open
+  proposals + needs_review skills, by job demand, AI-generated first); quick replies map to decisions without the LLM;
+  free text → GLM-5.3 → `validateClassification` (denial rule: "AI wrote it"/"never"/"didn't" can never be *verified*;
+  with an own action "I ran…" at most *partial*, otherwise *no_experience*). One follow-up on an unclear answer, then the
+  item stays open. The transcript (`interview_messages`) IS the chat state; every save stores a before-snapshot so Undo
+  restores it transactionally. "Keep it current" updates need the skill name verbatim in the text and a Confirm click.
 
 ## Perun models (benchmark 2026-11-28)
 API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `web/.env.local` (template: `web/.env.example`), never commit them.

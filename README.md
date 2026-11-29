@@ -39,6 +39,7 @@ fact the person confirmed, and nothing is sent until the person approves it.
 | Requirements per offer (offline pipeline) | GLM-5.3 on Perun | each skill's quote must occur in the offer text (`evidence_ok`) |
 | Skill proposals from imports | GLM-5.3 | the quote must occur in the source; "who did it" is corrected by code (a request to the AI is an AI action, and commits of unknown authors are *unclear*) |
 | Resume + cover letter | GLM-5.3 | `checkDraft` removes any line without a known fact, any sentence naming an unverified skill, non-public links and leaked ids; the skills list is built by code |
+| Skills interview (`/interview`) | GLM-5.3 | questions are chosen and ordered by code; a free-text answer is classified, then `validateClassification` applies code rules (an explicit denial such as "AI wrote it" can never be *verified*; *verified*/*partial* need a contribution); an update's skill name must occur in the student's own text; nothing is saved without a clear answer or Confirm, and every save can be undone |
 | Skill guide fallback | GLM-5.3 | shape validation; labelled "AI-generated guide" |
 | **Match score, skill gaps, flags** | **none** | deterministic rules (`lib/matching.ts`, `lib/gaps.ts`), so the same input always gives the same, explainable number |
 
@@ -98,6 +99,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `/resume?offer=<id>&tab=resume\|letter&evidence=1` | Resume + cover letter for one job, built from verified facts; editor, preview, evidence toggle, **Approve & send to JobBoard** |
 | `/api/resume/[offerId]/pdf` | Downloads the stored resume as an A4 PDF; 404 JSON when no resume exists |
 | `/experience` | Skills, projects, and the "To review" tab |
+| `/interview` | Skills interview chat: one code-chosen question at a time (quick replies or free text), Undo on every save, "keep it current" updates with Confirm |
 | `/applications?status=&q=&id=` | Track applications sent to JobBoard, SIMULATED employer replies, Auto mode card, status history |
 | `/receipt` | Hassle Receipt: measured / estimated / simulated numbers for this user's work |
 | `/integrations` | Past imports and links to the import pages |
@@ -108,6 +110,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | File | Responsibility |
 |---|---|
 | `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `weekly_goals`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
+| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `interview_messages`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
 | `lib/board-client.ts` | Client side of the JobBoard API: payload type, `mapBoardResponse`, `mapNetworkError`, `resumePlainText` — pure, unit-tested |
@@ -122,6 +125,9 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
 | `lib/profile-input.ts` | Validators for profile, prefs, skills, projects, manual skills, skill decisions — pure, unit-tested |
 | `lib/proposals.ts` | Imports and skill proposals: storage, grouping, transactional resolution, open-proposal lookup |
+| `lib/interview.ts` | Skills interview: question queue (demand, AI-generated first), chips → decisions, transcript meta parsing, chat state from the transcript — pure, unit-tested |
+| `lib/interview-llm.ts` | `classifyAnswer` / `parseUpdate` (injectable LLM) + code validation (`validateClassification`, denial rule, `validateUpdate`) — unit-tested |
+| `lib/interview-store.ts` | `interview_messages` transcript, saves with a before-snapshot, transactional `undoSave`, `loadQueue` |
 | `lib/llm.ts` | Server-only Perun client (`chatJson`), retries, typed errors |
 | `lib/llm-parse.ts` | Tolerant JSON extraction and verbatim-quote check — pure, unit-tested |
 | `lib/import/types.ts` | `SourceDigest`, `Signal`, text clipping |
@@ -146,11 +152,12 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `components/nav.ts` | Single source of truth for the sidebar navigation |
 | `components/icons.tsx` | Inline SVG icons (stroke 1.5, currentColor) |
 | `components/ui/*` | Shared primitives: Button/LinkButton, Card, StatusBadge, PageHeader, Breadcrumb, EmptyState |
-| `app/(app)/*` | Direct Line shell (sidebar + top bar) and pages: `/jobs`, `/jobs/[id]`, `/skills`, `/goals`, `/resume`, `/experience`, `/applications`, `/receipt`, `/integrations` |
+| `app/(app)/*` | JobMaxxer shell (sidebar + top bar) and pages: `/jobs`, `/jobs/[id]`, `/skills`, `/goals`, `/resume`, `/experience`, `/interview`, `/applications`, `/receipt`, `/integrations` |
 | `lib/resume-facts.ts` | Builds the fact list a resume may use (verified/partial only, public URLs only, relevant projects only) — pure, unit-tested |
 | `lib/resume-relevance.ts` | `rankProjectsForJob`: projects scored by the job's requirement keys found as whole words in their text or linked skills (incl. IMPLIES); keeps 1–3, lists the rest as left out — pure, unit-tested |
 | `lib/weekly-goals.ts` | `proposeGoals`: practice / extend / build goals from the gaps and projects (rule table, deterministic ids), `mergeWeek`, `parseGoal` — pure, unit-tested |
 | `lib/goals.ts` | `weekly_goals` storage (`listGoalsForWeek`, `listPastGoals`, `insertGoal`, `setGoalStatus`) and `suggestGoals(profile)` |
+| `lib/resume-facts.ts` | Builds the fact list a resume may use (verified/partial only, public URLs only) — pure, unit-tested |
 | `lib/resume-draft.ts` | LLM draft + `checkDraft` claim check + deterministic `templateDraft` + `offerLanguage` — pure except the injected LLM, unit-tested |
 | `lib/resumes.ts` | Storage of generated resumes (`resumes` table, incl. `created_at`), defensive JSON parsing |
 | `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
@@ -181,6 +188,7 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | Session import | **Real** file parsing; the demo sessions are **SIMULATED** |
 | Resume import | **Real** PDF text extraction (`unpdf`); the demo resume is **SIMULATED** |
 | Skill proposals | **LLM** (GLM-5.3), quotes verified by code; deterministic file signals are computed without the LLM |
+| Skills interview | Questions chosen by code; free-text answers classified by GLM-5.3, validated by code, every save undoable. Without an LLM the quick-reply buttons still work |
 | Resume and cover letter | **Drafted by an LLM** (GLM-5.3) from verified facts only; every line checked by code (`checkDraft`), untraceable lines removed and listed |
 | Sending applications | **Real HTTP call** to the JobBoard mock API (`POST /api/board/applications`, 15 s timeout, `X-Board-Key` when `BOARD_API_KEY` is set); nothing reaches real employers |
 | Employer replies | **SIMULATED** (deterministic, weighted by match score — `lib/simulated-replies.ts`); every event is marked `simulated = 1` and labelled in the UI |
