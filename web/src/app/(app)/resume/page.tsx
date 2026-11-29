@@ -20,7 +20,7 @@ import { Preview, type EvidenceMap } from "./preview";
 import { SendButton } from "./send-button";
 import { SetupForm, type JobOption } from "./setup-form";
 
-/** "What to try next" from the student's own history (pitch slide 8), shown where the next draft is written. */
+/** "What to try next" from the student's own history (pitch slide 8), as a short tip next to the job picker. */
 async function HistoryAdvice() {
   const [applications, snapshots] = await Promise.all([listApplicationsWithEvents(), listSnapshots()]);
   const advice = nextDraftSuggestions(toHistoryItems(applications, snapshots)).filter(
@@ -28,18 +28,17 @@ async function HistoryAdvice() {
   );
   if (advice.length === 0) return null;
   return (
-    <Card>
-      <h2 className="text-lg font-semibold text-slate-900">From your past applications</h2>
-      <ul className="mt-3 space-y-3">
+    <div className="mt-4 border-t border-slate-200 pt-3 text-sm text-slate-600">
+      <p className="font-medium text-slate-900">From your past applications</p>
+      <ul className="mt-1 space-y-1">
         {advice.map((suggestion) => (
           <li key={suggestion.id}>
-            <p className="text-sm font-medium text-slate-900">{suggestion.text}</p>
-            <p className="mt-0.5 text-xs text-slate-500">{suggestion.evidence}</p>
+            {suggestion.text} <span className="text-xs text-slate-500">({suggestion.evidence})</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-slate-500">{HISTORY_CAVEAT}</p>
-    </Card>
+      <p className="mt-1 text-xs text-slate-500">{HISTORY_CAVEAT}</p>
+    </div>
   );
 }
 
@@ -76,6 +75,10 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
 
   const stored = selectedId ? await getResume(selectedId) : null;
   const job = selectedId ? await getJob(selectedId, profile) : null;
+  // A job opened from its page or from Applications may rank below the top 20; it stays selectable.
+  if (job && !options.some((option) => option.id === job.id)) {
+    options.unshift({ id: job.id, label: `${job.title} · ${job.employer ?? "Employer not listed"} · ${job.score ?? "–"}` });
+  }
   const projects = await listProjects();
   const sent = selectedId ? await findApplicationByOffer(selectedId) : null;
 
@@ -88,17 +91,18 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-6">
-        <HistoryAdvice />
         <Card>
-          <h2 className="mb-4 text-lg font-semibold text-slate-900">Setup</h2>
-          <p className="-mt-2 mb-4 text-sm text-slate-600">
-            Drafts follow Europass and MIT guidance: project, action and result, most relevant work first.
-          </p>
           {options.length > 0 ? (
-            <SetupForm options={options} selectedId={selectedId} />
+            <SetupForm options={options} selectedId={selectedId} hasDraft={stored !== null} />
           ) : (
-            <p className="text-sm text-slate-600">No scored jobs yet — adjust your preferences on onboarding.</p>
+            <p className="text-sm text-slate-600">
+              No jobs match your preferences yet.{" "}
+              <Link href="/preferences" className="text-blue-700 underline">
+                Edit preferences
+              </Link>
+            </p>
           )}
+          <HistoryAdvice />
         </Card>
 
         {stored ? (
@@ -109,12 +113,18 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
                 <span className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700">Template draft — AI unavailable</span>
               ) : null}
             </div>
-            <Editor offerId={stored.offerId} draft={stored.draft} tab={tab} />
+            {sent ? (
+              <p className="mb-3 text-xs text-slate-500">
+                Already sent. Edits here change your saved draft, not the copy JobBoard received.
+              </p>
+            ) : null}
+            {/* Keyed on the save time so an AI edit or regeneration replaces stale textarea contents. */}
+            <Editor key={stored.updatedAt} offerId={stored.offerId} draft={stored.draft} tab={tab} />
           </Card>
         ) : (
           <EmptyState
             title="No resume for this job yet"
-            description="Pick a job above and click Generate resume. Only verified facts are used."
+            description="Click Generate resume. It takes a few seconds and uses only your verified facts."
           />
         )}
       </div>
@@ -143,11 +153,14 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
 
             {stored.draft.removed.length === 0 ? (
               <p className="text-sm text-green-700">
-                0 unverified claims · {stored.draft.projects.reduce((sum, project) => sum + project.bullets.length, 0)} lines traced to your sources
+                0 unverified claims · {tracedLines(stored.draft)} traced to your sources
               </p>
             ) : (
               <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                <p className="font-medium">{stored.draft.removed.length} line(s) removed by the claim check</p>
+                <p className="font-medium">
+                  {stored.draft.removed.length === 1 ? "1 line" : `${stored.draft.removed.length} lines`} removed by the
+                  claim check
+                </p>
                 <ul className="mt-1 list-disc pl-5">
                   {stored.draft.removed.map((item, index) => (
                     <li key={index}>
@@ -157,12 +170,6 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
                 </ul>
               </div>
             )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <LinkButton href={`/api/resume/${encodeURIComponent(stored.offerId)}/pdf`} variant="secondary">
-                Download PDF
-              </LinkButton>
-            </div>
 
             {sent ? (
               <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
@@ -177,11 +184,19 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
             ) : (
               <SendButton offerId={stored.offerId} />
             )}
+            <LinkButton href={`/api/resume/${encodeURIComponent(stored.offerId)}/pdf`} variant="secondary">
+              Download PDF
+            </LinkButton>
           </>
         ) : null}
       </div>
     </div>
   );
+}
+
+function tracedLines(draft: { projects: { bullets: unknown[] }[] }): string {
+  const lines = draft.projects.reduce((sum, project) => sum + project.bullets.length, 0);
+  return lines === 1 ? "1 line" : `${lines} lines`;
 }
 
 export default async function ResumePage({ searchParams }: PageProps<"/resume">) {
@@ -195,7 +210,7 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
     <>
       <PageHeader
         title="Resume"
-        subtitle="Every line comes from a verified fact. Anything else is removed and listed."
+        subtitle="Written from your verified facts. Skills you have not verified are removed and listed."
       />
       <Suspense fallback={<p className="text-sm text-slate-500">Loading resume…</p>}>
         <ResumeBody offerId={offerId} tab={tab} evidence={evidence} />
