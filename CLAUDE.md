@@ -91,4 +91,11 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   were reverted twice (rewrites broke working code). From 2026-11-29 01:15 Claude owns the code (user decision).
 - Verification: `npm test` (unit), `npm run e2e` (11-step journey in headless Chromium; passes with and without
   PERUN_APP_KEY).
+- **JobMaxxer pitch (2026-11-29, user decisions):** product renamed JobMaxxer (team = Direct Line); the deck's dark glass
+  theme comes from `.theme-glass` in globals.css, which remaps the Tailwind v4 palette (also `bg-white/*`), so pages
+  need no per-page styling. "Load demo profile" = `lib/demo-story.ts`: the SIMULATED student plus 3 weeks of history
+  (7 applications with snapshots, matched demo emails, one email waiting for confirmation, weekly goals, open import
+  findings for the interview); no LLM and no network. The demo walkthrough follows the slides: docs/demo-script.md.
+- Turbopack does not follow a `node_modules` symlink that points outside the project, so builds in worktrees fail;
+  build and run in the main checkout. After CSS changes a stale Turbopack cache can keep the old CSS: remove `.next`.
 

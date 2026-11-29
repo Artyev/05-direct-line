@@ -13,6 +13,9 @@ import {
   type ProjectInput,
 } from "./profile";
 
+/** E-mail of the SIMULATED demo candidate; the UI uses it to label demo data. */
+export const DEMO_EMAIL = "alex.kovac@example.com";
+
 const DEMO_PREFS: ProfilePrefs = {
   families: ["backend", "devops_cloud"],
   cities: ["Bratislava"],
@@ -135,7 +138,7 @@ export function loadDemoProfile(): void {
     resetProfile();
     createProfile({
       name: "Alex Kovac",
-      email: "alex.kovac@example.com",
+      email: DEMO_EMAIL,
       city: "Bratislava",
       headline: "Junior Java developer",
     });

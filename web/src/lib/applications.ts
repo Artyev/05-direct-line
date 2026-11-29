@@ -141,7 +141,7 @@ export function recordSent(input: RecordSentInput): number {
        VALUES (?, 'sent', 'sent', ?, ?, 0, ?)`,
     ).run(
       id,
-      input.mode === "auto" ? "Sent automatically by Direct Line" : "Approved and sent by you",
+      input.mode === "auto" ? "Sent automatically by JobMaxxer" : "Approved and sent by you",
       "Delivered to JobBoard, our simulated portal. Nothing was sent to a real employer.",
       at,
     );

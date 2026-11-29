@@ -1,5 +1,6 @@
 // /receipt — the Hassle Receipt: what JobMaxxer did for this user, with every number labelled
 // MEASURED (the app's own timestamps and counts) or ESTIMATED (the manual baseline, source stated).
+import { DEMO_EMAIL } from "@/lib/demo-profile";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { LinkButton } from "@/components/ui/button";
@@ -79,6 +80,12 @@ async function ReceiptBody() {
         <div className="mb-2 border-b border-slate-200 pb-4">
           <p className="font-mono text-xs tracking-widest text-slate-500 uppercase">JobMaxxer · Hassle Receipt</p>
           <p className="mt-1 text-sm text-slate-600">{profile.name}</p>
+          {profile.email === DEMO_EMAIL ? (
+            <p className="mt-2 text-xs text-amber-700">
+              Demo data: the history behind these numbers is SIMULATED (synthetic dates). Numbers from your own
+              applications are measured the same way.
+            </p>
+          ) : null}
         </div>
 
         <ReceiptRow kind="Measured" label="Applications sent" value={String(receipt.applications)} />

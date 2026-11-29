@@ -77,7 +77,7 @@ export async function importGithubAction(_prev: ImportResult, formData: FormData
 
 export async function importLocalRepoAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
   if (!localRepoImportEnabled()) {
-    return { ok: false, error: "Local folders can be read only when Direct Line runs on your own computer." };
+    return { ok: false, error: "Local folders can be read only when JobMaxxer runs on your own computer." };
   }
   const path = formText(formData, "path").trim();
   if (!path) return { ok: false, error: "Enter the absolute path to a folder." };
