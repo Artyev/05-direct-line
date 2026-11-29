@@ -4,7 +4,8 @@
 import { useActionState, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ErrorBanner, SubmitButton } from "../../import-shell";
+import { ErrorBanner, FromField, SubmitButton } from "../../import-shell";
+import type { ImportFrom } from "../../import-from";
 import {
   importDemoRepoAction,
   importGithubAction,
@@ -16,7 +17,7 @@ const INITIAL: ImportResult = { ok: false };
 
 type Tab = "github" | "local";
 
-export function GitImportForms({ localEnabled }: { localEnabled: boolean }) {
+export function GitImportForms({ localEnabled, from }: { localEnabled: boolean; from: ImportFrom }) {
   const [tab, setTab] = useState<Tab>("github");
   const [githubState, githubAction] = useActionState(importGithubAction, INITIAL);
   const [localState, localAction] = useActionState(importLocalRepoAction, INITIAL);
@@ -43,6 +44,7 @@ export function GitImportForms({ localEnabled }: { localEnabled: boolean }) {
       {tab === "github" ? (
         <Card>
           <form action={githubAction} className="space-y-4">
+          <FromField from={from} />
             <div>
               <label htmlFor="url" className="block text-sm font-medium text-slate-900">
                 Repository URL
@@ -73,6 +75,7 @@ export function GitImportForms({ localEnabled }: { localEnabled: boolean }) {
       ) : (
         <Card>
           <form action={localAction} className="space-y-4">
+          <FromField from={from} />
             <div>
               <label htmlFor="path" className="block text-sm font-medium text-slate-900">
                 Absolute path to the repository
@@ -100,6 +103,7 @@ export function GitImportForms({ localEnabled }: { localEnabled: boolean }) {
           Load a SIMULATED demo repository snapshot (alex-k/partner-api) to try the flow offline.
         </p>
         <form action={demoAction} className="mt-4">
+          <FromField from={from} />
           <ErrorBanner error={demoState.error} />
           <Button type="submit" variant="secondary">
             Use demo repository

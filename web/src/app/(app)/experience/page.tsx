@@ -32,7 +32,8 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
   const profile = await getProfile();
   if (!profile) return null;
   const projects = await listProjects();
-  const groups = parseTab(sp.tab) === "review" ? await listOpenProposals() : [];
+  // Always loaded: the "To review" count must be the same on every tab.
+  const groups = await listOpenProposals();
 
   const tab = parseTab(sp.tab);
   const addOpen = sp.add === "1";
@@ -42,10 +43,11 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
   const toReview = skills.filter((s) => s.status === "needs_review");
   const selected = selectedKey ? skills.find((s) => s.key === selectedKey) ?? null : null;
 
+  const openProposals = groups.reduce((sum, group) => sum + group.proposals.length, 0);
   const counts: Record<Tab, number> = {
     skills: skills.length,
     projects: projects.length,
-    review: toReview.length + groups.reduce((sum, group) => sum + group.proposals.length, 0),
+    review: toReview.length + openProposals,
   };
 
   const visibleSkills: ProfileSkillRow[] = tab === "review" ? toReview : skills;
@@ -86,9 +88,26 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
       </nav>
 
       {tab === "review" ? (
-        <div className="space-y-8">
-          <InterviewLink />
-          <ProposalList groups={groups} />
+        <div className="space-y-6">
+          {counts.review === 0 ? (
+            <EmptyState
+              title="Nothing to review"
+              description="Every imported finding has a decision. New imports from Sources show up here."
+              actions={<LinkButton href="/integrations" variant="secondary">Open Sources</LinkButton>}
+            />
+          ) : (
+            <InterviewLink count={counts.review} />
+          )}
+          {openProposals > 0 ? (
+            <details>
+              <summary className="cursor-pointer text-sm text-blue-700">
+                Or review the {openProposals === 1 ? "finding" : `${openProposals} findings`} as cards here
+              </summary>
+              <div className="mt-4">
+                <ProposalList groups={groups} />
+              </div>
+            </details>
+          ) : null}
           {toReview.length > 0 ? (
             <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
               <SkillsTable skills={toReview} selectedKey={selectedKey} tab={tab} />
@@ -109,7 +128,7 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
           actions={
             <>
               <LinkButton href="/experience?add=1">Add experience</LinkButton>
-              <LinkButton href="/onboarding?step=1" variant="secondary">
+              <LinkButton href="/integrations" variant="secondary">
                 Connect sources
               </LinkButton>
             </>

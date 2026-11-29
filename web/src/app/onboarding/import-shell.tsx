@@ -2,6 +2,8 @@
 
 // Shared chrome for the three import pages: title, tabs, error banner and a pending label.
 import type { ReactNode } from "react";
+import Link from "next/link";
+import type { ImportFrom } from "./import-from";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 
@@ -23,17 +25,27 @@ export function ErrorBanner({ error }: { error?: string }) {
   );
 }
 
+/** Hidden field that tells the import action where to continue. */
+export function FromField({ from }: { from: ImportFrom }) {
+  return <input type="hidden" name="from" value={from} />;
+}
+
 export function ImportShell({
   title,
   subtitle,
+  from,
   children,
 }: {
   title: string;
   subtitle: string;
+  from: ImportFrom;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-6">
+      <Link href={from === "app" ? "/integrations" : "/onboarding?step=1"} className="text-sm text-blue-700 underline-offset-2 hover:underline">
+        ← {from === "app" ? "Back to Sources" : "Back to step 1"}
+      </Link>
       <div>
         <h1 className="text-4xl font-bold text-slate-900">{title}</h1>
         <p className="mt-2 text-base text-slate-600">{subtitle}</p>

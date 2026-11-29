@@ -1,6 +1,7 @@
 "use server";
 
-// Server Actions for the three import pages: read a source, propose skills, store them, redirect to review.
+// Server Actions for the three import pages: read a source, propose skills, store them, redirect to the next step
+// (onboarding step 2, or the skills interview when the form says from=app).
 // Every action returns { ok:false, error } for user mistakes; unexpected failures are caught and reported.
 // redirect() works by throwing, so it is called only AFTER the try/catch blocks (see `finish`).
 import { redirect } from "next/navigation";
@@ -46,8 +47,16 @@ async function ingest(digest: SourceDigest): Promise<ImportResult> {
   return { ok: true };
 }
 
-/** Reads the source, ingests every digest, and redirects to the review step on success. */
-async function finish(read: () => Promise<Read>, failure: string): Promise<ImportResult> {
+/**
+ * Where to go after a successful import: onboarding continues with step 2 (review); from inside the app
+ * (Sources, Weekly goals) the new findings are confirmed in the skills interview.
+ */
+function afterImport(formData: FormData | undefined): string {
+  return formData && formText(formData, "from") === "app" ? "/interview" : "/onboarding?step=2";
+}
+
+/** Reads the source, ingests every digest, and redirects to the next step on success. */
+async function finish(read: () => Promise<Read>, failure: string, formData?: FormData): Promise<ImportResult> {
   try {
     const result = await read();
     if (!result.ok) return { ok: false, error: result.error };
@@ -61,7 +70,8 @@ async function finish(read: () => Promise<Read>, failure: string): Promise<Impor
   revalidatePath("/onboarding");
   revalidatePath("/experience");
   revalidatePath("/integrations");
-  redirect("/onboarding?step=2");
+  revalidatePath("/interview");
+  redirect(afterImport(formData));
 }
 
 const one = async (
@@ -78,6 +88,7 @@ export async function importGithubAction(_prev: ImportResult, formData: FormData
   return finish(
     () => one(readGithubRepo(url, author || undefined)),
     "Something went wrong while reading the repository. Try again.",
+    formData,
   );
 }
 
@@ -87,11 +98,11 @@ export async function importLocalRepoAction(_prev: ImportResult, formData: FormD
   }
   const path = formText(formData, "path").trim();
   if (!path) return { ok: false, error: "Enter the absolute path to a folder." };
-  return finish(() => one(readLocalRepo(path)), "Something went wrong while reading the folder. Try again.");
+  return finish(() => one(readLocalRepo(path)), "Something went wrong while reading the folder. Try again.", formData);
 }
 
-export async function importDemoRepoAction(): Promise<ImportResult> {
-  return finish(() => one(readDemoRepo()), "Something went wrong while loading the demo repository.");
+export async function importDemoRepoAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
+  return finish(() => one(readDemoRepo()), "Something went wrong while loading the demo repository.", formData);
 }
 
 export async function importSessionsAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
@@ -111,19 +122,19 @@ export async function importSessionsAction(_prev: ImportResult, formData: FormDa
       digests.push(sessionDigest(file.name, parsed.session));
     }
     return { ok: true, digests };
-  }, "Something went wrong while reading the sessions. Try again.");
+  }, "Something went wrong while reading the sessions. Try again.", formData);
 }
 
-export async function importDemoSessionsAction(): Promise<ImportResult> {
-  return finish(readDemoSessions, "Something went wrong while loading the demo sessions.");
+export async function importDemoSessionsAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
+  return finish(readDemoSessions, "Something went wrong while loading the demo sessions.", formData);
 }
 
 export async function importResumeAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a PDF file." };
-  return finish(() => one(readResumePdf(file)), "Something went wrong while reading the PDF. Try again.");
+  return finish(() => one(readResumePdf(file)), "Something went wrong while reading the PDF. Try again.", formData);
 }
 
-export async function importDemoResumeAction(): Promise<ImportResult> {
-  return finish(() => one(readDemoResume()), "Something went wrong while loading the demo resume.");
+export async function importDemoResumeAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
+  return finish(() => one(readDemoResume()), "Something went wrong while loading the demo resume.", formData);
 }

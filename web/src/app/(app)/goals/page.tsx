@@ -37,7 +37,7 @@ export default async function GoalsPage() {
           description="Goals come from the skills your matching jobs ask for that you have not verified yet. Import a repository or widen your search to get suggestions."
           actions={
             <>
-              <LinkButton href="/onboarding/import/git">Import a repository</LinkButton>
+              <LinkButton href="/onboarding/import/git?from=app">Import a repository</LinkButton>
               <LinkButton href="/skills" variant="secondary">
                 See skill gaps
               </LinkButton>

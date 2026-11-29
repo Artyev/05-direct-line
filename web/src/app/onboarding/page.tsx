@@ -72,7 +72,12 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       {step === 2 ? (
         profile ? (
           <div className="space-y-8">
-            <InterviewLink />
+            <InterviewLink
+              count={
+                groups.reduce((sum, group) => sum + group.proposals.length, 0) +
+                profile.skills.filter((skill) => skill.status === "needs_review").length
+              }
+            />
             <ProposalList groups={groups} />
             <SkillsManager skills={profile.skills} />
           </div>

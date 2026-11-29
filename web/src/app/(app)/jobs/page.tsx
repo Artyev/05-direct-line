@@ -88,7 +88,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       {profile.skills.length === 0 ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-700">
           <p>No verified skills yet, so every match is low. Add your experience first.</p>
-          <LinkButton href="/onboarding?step=1">Add experience</LinkButton>
+          <LinkButton href="/integrations">Add experience</LinkButton>
         </div>
       ) : null}
 

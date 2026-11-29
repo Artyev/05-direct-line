@@ -45,10 +45,10 @@ export function GoalCard({ item }: { item: StoredGoal }) {
         <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
           <p className="font-medium">Great — now prove it: re-import the repository or answer the skills interview.</p>
           <p className="mt-1 flex flex-wrap gap-3">
-            <Link href="/onboarding/import/git" className="text-blue-700 underline">
+            <Link href="/onboarding/import/git?from=app" className="text-blue-700 underline">
               Re-import the repository
             </Link>
-            <Link href="/experience" className="text-blue-700 underline">
+            <Link href="/interview" className="text-blue-700 underline">
               Answer the skills interview
             </Link>
           </p>
