@@ -14,7 +14,7 @@ import {
   parseJobQuery,
   resolveLocationFilter,
 } from "@/lib/job-filters";
-import { describeFilters, familyLabel, OFFERS_SNAPSHOT } from "@/lib/job-display";
+import { describeFilters, familyLabel } from "@/lib/job-display";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,6 +22,7 @@ import { LinkButton } from "@/components/ui/button";
 import { FiltersForm } from "./filters-form";
 import { JobTable } from "./job-table";
 import { TopGapCallout } from "./top-gap-callout";
+import { DailySearchBar } from "./daily-search-bar";
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   await connection();
@@ -60,7 +61,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       <PageHeader
         title="Jobs"
         subtitle={subtitle}
-        actions={<span className="text-sm text-slate-500">Offers snapshot · {OFFERS_SNAPSHOT}</span>}
+        actions={<DailySearchBar />}
       />
 
       {profile.skills.length === 0 ? (

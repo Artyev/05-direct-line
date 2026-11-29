@@ -188,6 +188,18 @@ CREATE TABLE IF NOT EXISTS inbox_emails (
 );
 -- Small key/value settings (lib/settings.ts): email_connected, email_synced_at, email_sync_count, cohort_opt_in.
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS search_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_at TEXT NOT NULL,
+  trigger TEXT NOT NULL CHECK (trigger IN ('schedule','manual')),
+  total INTEGER NOT NULL,
+  added INTEGER NOT NULL,
+  moved_up INTEGER NOT NULL,
+  scores_json TEXT NOT NULL,
+  report_to TEXT NOT NULL,
+  report_subject TEXT NOT NULL,
+  report_body TEXT NOT NULL
+);
 `;
 
 type SeedOffer = {

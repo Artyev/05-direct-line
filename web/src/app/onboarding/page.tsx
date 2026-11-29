@@ -2,6 +2,8 @@
 import { connection } from "next/server";
 import { getProfile } from "@/lib/profile";
 import { listOpenProposals } from "@/lib/proposals";
+import { readSettings } from "@/lib/settings";
+import { searchTimeOrDefault } from "@/lib/daily-search";
 import { PageHeader } from "@/components/ui/page-header";
 import { InterviewLink } from "@/components/interview-link";
 import { IdentityForm } from "./identity-form";
@@ -31,6 +33,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const step = parseStep(sp.step);
   const profile = await getProfile();
   const groups = step === 2 ? await listOpenProposals() : [];
+  const settings = step === 3 ? await readSettings() : {};
 
   return (
     <div>
@@ -79,7 +82,13 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       ) : null}
       {step === 3 ? (
         profile ? (
-          <PrefsForm prefs={profile.prefs} />
+          <PrefsForm
+            prefs={profile.prefs}
+            search={{
+              enabled: settings.search_enabled !== "0",
+              time: searchTimeOrDefault(settings.search_time),
+            }}
+          />
         ) : (
           <p className="text-sm text-slate-600">Create your profile first.</p>
         )

@@ -138,6 +138,17 @@ await step("skills interview: start, answer with a quick reply, undo", async () 
   await page.waitForFunction(() => /Undone/.test(document.body.innerText), null, { timeout: 15_000 });
 });
 
+await step("daily search: Run now writes a SIMULATED report e-mail", async () => {
+  await open("/jobs");
+  expectText(await text(), /Daily search at \d{2}:\d{2}/, "the daily search schedule");
+  await page.getByRole("button", { name: /run now/i }).click();
+  await page.waitForFunction(() => /JobMaxxer daily search/.test(document.body.innerText), null, { timeout: 30_000 });
+  await open("/reports");
+  const body = await text();
+  expectText(body, /SIMULATED e-mail/, "the simulated e-mail label");
+  expectText(body, /Best matches:/, "the report body");
+});
+
 await step("hassle receipt: measured and estimated numbers", async () => {
   await open("/receipt");
   const body = await text();

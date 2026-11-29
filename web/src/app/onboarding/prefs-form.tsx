@@ -17,7 +17,7 @@ const WORK_MODE_LABELS: Record<ProfilePrefs["workModes"][number], string> = {
   onsite: "On-site",
 };
 
-export function PrefsForm({ prefs }: { prefs: ProfilePrefs }) {
+export function PrefsForm({ prefs, search }: { prefs: ProfilePrefs; search: { enabled: boolean; time: string } }) {
   const [state, formAction, pending] = useActionState(savePrefsAction, INITIAL);
 
   return (
@@ -122,6 +122,30 @@ export function PrefsForm({ prefs }: { prefs: ProfilePrefs }) {
             {state.errors?.autoThreshold ? (
               <p className="mt-1 text-xs text-red-700">{state.errors.autoThreshold}</p>
             ) : null}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="text-sm font-semibold text-slate-900">Daily search</legend>
+          <p className="mt-1 text-xs text-slate-500">
+            JobMaxxer re-scores the offers once a day and writes you a search report. It runs while JobMaxxer is running
+            on this computer; you can also run it any time from Jobs.
+          </p>
+          <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="searchEnabled" defaultChecked={search.enabled} />
+            Run the search every day
+          </label>
+          <div className="mt-2">
+            <label htmlFor="searchTime" className="block text-sm text-slate-700">Time</label>
+            <input
+              id="searchTime"
+              name="searchTime"
+              type="time"
+              required
+              defaultValue={search.time}
+              className="mt-1 w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            />
+            {state.errors?.searchTime ? <p className="mt-1 text-xs text-red-700">{state.errors.searchTime}</p> : null}
           </div>
         </fieldset>
 

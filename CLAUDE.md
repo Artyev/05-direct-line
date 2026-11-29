@@ -98,4 +98,11 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   findings for the interview); no LLM and no network. The demo walkthrough follows the slides: docs/demo-script.md.
 - Turbopack does not follow a `node_modules` symlink that points outside the project, so builds in worktrees fail;
   build and run in the main checkout. After CSS changes a stale Turbopack cache can keep the old CSS: remove `.next`.
+- **Daily search (2026-11-29, FigJam T07, user request):** `instrumentation.ts` starts an in-process scheduler with the
+  Node server; every minute it checks `isRunDue` (setting `search_time`, default 20:00; `search_enabled`), and a run
+  re-scores the snapshot for the profile, diffs against the previous run's stored scores ("N new, M moved up") and
+  stores a report e-mail in `search_runs` (SIMULATED: shown on `/reports`, never sent). Runs happen outside a request,
+  so `searchJobsNow` / `getProfileNow` exist next to the request-scoped readers. Run now within 30 s returns the last run.
+- **Hassle Receipt per the brief goes into the pitch deck, not the prototype (user decision 2026-11-29).** Devpost
+  rules from Slack: title `<challenge> - <team>`, all members listed, public repo linked, final deadline Sun 12:00.
 

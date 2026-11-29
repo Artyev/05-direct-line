@@ -19,6 +19,7 @@ import { snapshotFromDraft } from "./application-snapshot";
 import { loadBuildContext } from "./resume-build";
 import { templateDraft, type ResumeDraft } from "./resume-draft";
 import { saveResume } from "./resumes";
+import { runDailySearch } from "./daily-search-run";
 import { setSetting } from "./settings";
 import { proposeGoals, weekStartOf } from "./weekly-goals";
 
@@ -151,6 +152,18 @@ async function seedGoals(now: Date): Promise<void> {
   if (extend) insertGoal(extend, "accepted", thisWeek, at);
 }
 
+/** The daily search ran at 20:00 on the last three evenings, so Jobs and /reports show its history. */
+function seedSearchRuns(now: Date): void {
+  setSetting("search_enabled", "1");
+  setSetting("search_time", "20:00");
+  for (const daysAgo of [3, 2, 1]) {
+    const at = new Date(now);
+    at.setDate(at.getDate() - daysAgo);
+    at.setHours(20, 0, 0, 0);
+    runDailySearch("schedule", at);
+  }
+}
+
 /**
  * Replaces the current profile with the demo candidate and three weeks of SIMULATED history.
  * Returns how many applications the story contains.
@@ -195,6 +208,7 @@ export async function loadDemoStory(now = new Date()): Promise<number> {
   setSetting("email_sync_count", "3");
   setSetting("email_synced_at", isoDaysAgo(now, 0, -60));
   await seedGoals(now);
+  seedSearchRuns(now);
   return ids.length;
 }
 

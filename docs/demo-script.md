@@ -54,6 +54,9 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
      is not verified in your profile".
 5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply: Search
    preferences → *Auto-send when match ≥ threshold* (the demo threshold is 90 %).
+6. **Collect every day**: the Jobs header shows "Daily search at 20:00 · last run …". After verifying a skill in the
+   interview, click **Run now** → the report says "N moved up" and lists which jobs climbed and from what score
+   (`/reports`, the e-mail is SIMULATED: stored, not sent).
 
 ## Slide 7 — Build skills and track replies
 - **Skill gaps** `/skills`: "Python: 4 of 8 jobs mention it, +12 estimated". Click **CI/CD**: *"You may already have
