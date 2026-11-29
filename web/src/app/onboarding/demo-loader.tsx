@@ -1,13 +1,14 @@
 "use client";
 
-// Two-step "Load demo profile" button (no window.confirm). SIMULATED candidate.
+// "Load demo profile" button. SIMULATED candidate. With a profile it asks first (no window.confirm), because the
+// demo replaces that profile; on a fresh install there is nothing to replace, so one click loads it.
 import { useActionState, useState } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { loadDemoProfileAction, type ActionResult } from "./actions";
 
 const INITIAL: ActionResult = { ok: false };
 
-export function DemoLoader() {
+export function DemoLoader({ hasProfile = true }: { hasProfile?: boolean }) {
   const [state, formAction, pending] = useActionState(loadDemoProfileAction, INITIAL);
   const [confirming, setConfirming] = useState(false);
 
@@ -18,9 +19,10 @@ export function DemoLoader() {
         <span className="font-semibold text-slate-900">Load demo profile</span>
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        Replaces your profile with Alex Kovac, a SIMULATED candidate with three weeks of history: applications, employer emails and weekly goals.
+        {hasProfile ? "Replaces your profile with" : "Try JobMaxxer as"} Alex Kovac, a SIMULATED candidate with three weeks of history: applications, employer emails and weekly goals.
       </p>
       <form action={formAction} className="mt-3 flex items-center gap-3">
+        {hasProfile ? null : <input type="hidden" name="then" value="jobs" />}
         {confirming ? (
           <>
             <Button type="submit" disabled={pending}>
@@ -30,9 +32,13 @@ export function DemoLoader() {
               Cancel
             </Button>
           </>
-        ) : (
+        ) : hasProfile ? (
           <Button type="button" variant="secondary" onClick={() => setConfirming(true)}>
             Load demo profile
+          </Button>
+        ) : (
+          <Button type="submit" variant="secondary" disabled={pending}>
+            {pending ? "Loading…" : "Load demo profile"}
           </Button>
         )}
         {state.message ? (
