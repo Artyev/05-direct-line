@@ -29,9 +29,8 @@ export function GapHero({
     <section aria-labelledby="gap-hero" className="mb-6 rounded-xl border border-blue-200 bg-[#EEF3FE] p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium tracking-wide text-blue-700 uppercase">Next skill to build</p>
-          <h2 id="gap-hero" className="mt-1 text-2xl font-semibold text-slate-900">
-            {gap.name}
+          <h2 id="gap-hero" className="text-2xl font-semibold text-slate-900">
+            Next skill to build: {gap.name}
           </h2>
           {guide ? <p className="mt-1 max-w-2xl text-sm text-slate-700">{guide.blurb}</p> : null}
           {aiGenerated ? (

@@ -1,10 +1,10 @@
-// One inbox email as an expandable <details> block (subject + sender, body on click). Server component.
+// One inbox email as an expandable <details> row (subject + sender, body on click), separated by a divider. Server component.
 import type { InboxEmail } from "@/lib/inbox";
 import { SimulatedLabel } from "./status-icon";
 
 export function EmailItem({ email, receivedLabel }: { email: InboxEmail; receivedLabel: string }) {
   return (
-    <details className="rounded-md border border-slate-200 bg-white p-2 text-sm">
+    <details className="border-t border-slate-200 pt-2 text-sm first:border-t-0 first:pt-0">
       <summary className="cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500">
         <span className="font-medium text-slate-900">{email.subject}</span>{" "}
         {email.simulated ? <SimulatedLabel /> : null}

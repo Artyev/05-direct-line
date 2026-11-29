@@ -38,7 +38,7 @@ export default async function JobDetailPage({ params }: PageProps<"/jobs/[id]">)
                     <StatusBadge status={match.status} />
                   </div>
                   {match.requirement.evidence ? (
-                    <blockquote className="mt-1 border-l-2 border-slate-200 pl-3 text-sm text-slate-600">
+                    <blockquote className="mt-1.5 rounded-md bg-slate-100 px-3 py-1.5 text-sm text-slate-600">
                       “{match.requirement.evidence}”
                     </blockquote>
                   ) : null}
@@ -50,12 +50,12 @@ export default async function JobDetailPage({ params }: PageProps<"/jobs/[id]">)
           {Object.entries(job.sections).map(([heading, text]) => (
             <Card key={heading}>
               <h2 className="mb-2 text-lg font-semibold text-slate-900">{heading}</h2>
-              <p className="whitespace-pre-line text-sm text-slate-700">{text}</p>
+              <p className="max-w-[62ch] whitespace-pre-line text-sm leading-relaxed text-slate-700">{text}</p>
             </Card>
           ))}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <Card>
             <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Match score</p>
             <p className="mt-1 font-mono text-4xl font-bold text-blue-700">

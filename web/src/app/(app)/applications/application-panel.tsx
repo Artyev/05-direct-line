@@ -50,7 +50,8 @@ function WhatHappened({ application, emails }: { application: ApplicationWithEve
     <>
       <ol className="space-y-3">
         {application.events.map((event) => (
-          <li key={event.id} className="border-l-2 border-slate-200 pl-3">
+          <li key={event.id} className="relative pl-5">
+            <span aria-hidden className="absolute top-1.5 left-0 size-2 rounded-full bg-blue-500" />
             <p className="text-sm font-medium text-slate-900">
               {event.title} {event.simulated ? <SimulatedLabel /> : null}
             </p>

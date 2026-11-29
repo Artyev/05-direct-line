@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { getProfile } from "@/lib/profile";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { MobileNav, SidebarNav } from "@/components/sidebar-nav";
 import { ProfileChip } from "@/components/profile-chip";
 import { BrandMark } from "@/components/brand-mark";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -71,15 +71,23 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-slate-200 bg-white px-9 py-4">
-            <Suspense fallback={<span />}>
-              <Breadcrumb />
-            </Suspense>
+          <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-4 md:px-9">
+            <Link href="/jobs" className="md:hidden">
+              <BrandMark />
+            </Link>
+            <span className="hidden md:block">
+              <Suspense fallback={<span />}>
+                <Breadcrumb />
+              </Suspense>
+            </span>
             <Suspense fallback={null}>
               <DemoLabel />
             </Suspense>
           </header>
-          <main className="mx-auto w-full max-w-[1160px] px-9 py-9">{children}</main>
+          <Suspense fallback={null}>
+            <MobileNav />
+          </Suspense>
+          <main className="mx-auto w-full max-w-[1160px] px-4 py-6 md:px-9 md:py-9">{children}</main>
         </div>
       </div>
     </div>
