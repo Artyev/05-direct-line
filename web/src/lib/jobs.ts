@@ -246,6 +246,11 @@ function buildWhere(prefs: ProfilePrefs, filters: JobFilters): { where: string; 
  */
 export async function searchJobs(profile: Profile, filters: JobFilters = {}): Promise<JobSearch> {
   await connection();
+  return searchJobsNow(profile, filters);
+}
+
+/** The search itself, without a request scope — used by the daily search scheduler (lib/daily-search-run.ts). */
+export function searchJobsNow(profile: Profile, filters: JobFilters = {}): JobSearch {
   const { where, args } = buildWhere(profile.prefs, filters);
   const rows = getDb()
     .prepare(`SELECT ${LIST_COLUMNS} FROM offers ${where} ORDER BY date_posted DESC, id DESC`)

@@ -7,6 +7,8 @@ import { createProfile, saveProfilePrefs } from "@/lib/profile";
 import { loadDemoStory } from "@/lib/demo-story";
 import { validatePrefs, validateProfileIdentity } from "@/lib/profile-input";
 import { formText } from "@/lib/value";
+import { parseSearchTime } from "@/lib/daily-search";
+import { setSetting } from "@/lib/settings";
 
 export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
 
@@ -59,9 +61,15 @@ export async function savePrefsAction(_prev: ActionResult, formData: FormData): 
     sendMode: formText(formData, "sendMode") || "review",
     autoThreshold,
   });
+  const searchTime = formText(formData, "searchTime").trim();
+  if (parseSearchTime(searchTime) === null) {
+    return { ok: false, errors: { ...(parsed.ok ? {} : parsed.errors), searchTime: "Enter a time like 20:00." } };
+  }
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
   saveProfilePrefs(parsed.value);
+  setSetting("search_time", searchTime);
+  setSetting("search_enabled", formData.get("searchEnabled") === "on" ? "1" : "0");
   revalidatePath("/onboarding");
   revalidatePath("/experience");
   redirect("/experience");

@@ -224,6 +224,12 @@ export function addReply(applicationId: number, reply: ReplyInput): void {
   }
 }
 
+/** How many applications still wait for a reply — without a request scope, for the daily search report. */
+export function countAwaitingReplyNow(): number {
+  const row = getDb().prepare("SELECT COUNT(*) AS n FROM dl_applications WHERE status = 'sent'").get() as { n: number };
+  return row.n;
+}
+
 /** Applications that can still get a reply: awaiting one ("sent") or in the interview stage. */
 export async function listOpenApplications(): Promise<Application[]> {
   await connection();

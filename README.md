@@ -31,6 +31,7 @@ deck slide by slide.
 | 6 | One-time skills interview; keep it current in chat | `/interview`: the code asks, GLM classifies, code validates, every save can be undone |
 | 6 | Tailor the CV (Europass / MIT, lead with relevant work) | `/resume`: verified facts only, irrelevant projects left out, PDF |
 | 6 | Rank vacancies; apply manually or auto-apply at 90 %+ | `/jobs`, **Approve & send** → JobBoard API, Auto mode |
+| FigJam | Search once a day at 20:00 or run it now; report by e-mail | Jobs header **Run now**, in-process scheduler, `/reports` (the e-mail is SIMULATED) |
 | 7 | Skill gaps; weekly goals; email integration | `/skills`, `/goals`, the demo inbox on `/applications` (SIMULATED) |
 | 8 | What was sent → what happened → what to try next; opt-in group insights | `/applications` panel and the resume page (next draft), a SIMULATED opt-in cohort (incl. which project to feature) |
 
@@ -71,7 +72,7 @@ npm run dev        # http://localhost:3000 → onboarding; "Load demo profile" =
 On first request the app creates `data/directline.db` (git-ignored) from the seed file. The offers table is
 reloaded automatically when the seed file changes; simulated applications are kept.
 All environment variables are listed and explained in `web/.env.example` (`BOARD_API_KEY` protects the API;
-`DL_BOARD_URL` sets the base URL JobMaxxer uses to reach the JobBoard API over HTTP; `DL_DB_PATH`, `DL_SEED_PATH`
+`DL_APP_URL` sets the link in the daily search report; `DL_SCHEDULER=off` disables the daily search scheduler; `DL_BOARD_URL` sets the base URL JobMaxxer uses to reach the JobBoard API over HTTP; `DL_DB_PATH`, `DL_SEED_PATH`
 override file locations).
 
 ```bash
@@ -105,6 +106,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `/applications?status=&q=&id=` | Track applications sent to JobBoard, SIMULATED employer replies, Auto mode card, status history |
 | `/applications?status=&q=&id=` | Track applications sent to JobBoard: **Connect email (demo)** → SIMULATED inbox + Sync, emails matched to applications ("Needs your confirmation" when unsure), Auto mode card, history panel *What was sent → What happened → What to try next*, opt-in group insights (SIMULATED cohort) |
 | `/receipt` | Hassle Receipt: measured / estimated / simulated numbers for this user's work |
+| `/reports?id=` | Daily search reports: the report e-mail per run (SIMULATED, not sent); **Run now** lives in the Jobs header |
 | `/integrations` | Past imports and links to the import pages |
 | `/board` | JobBoard (simulated portal) |
 
@@ -132,6 +134,10 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/cohort-sim.ts` | SIMULATED cohort of 40 synthetic students and its aggregates (n per group, small groups hidden) — pure, unit-tested |
 | `lib/receipt.ts` | Hassle Receipt math: median, manual range, labels — pure, unit-tested |
 | `lib/resume-pdf.ts` | Resume PDF renderer (pdf-lib, A4, bundled Noto Sans for Slovak letters), shared by the download route and the sender |
+| `lib/daily-search.ts` | Daily search logic: when a run is due, what changed since the previous run, the report e-mail text — pure, unit-tested |
+| `lib/daily-search-run.ts` | One run without a request scope: re-score, diff, write and store the report; a repeated Run now within 30 s returns the last run |
+| `lib/daily-search-scheduler.ts` + `instrumentation.ts` | In-process scheduler started with the server; checks every minute (`DL_SCHEDULER=off` disables it) |
+| `lib/search-runs.ts` | Storage of runs and their report e-mails (`search_runs`) |
 | `lib/value.ts` | Shared helpers for untrusted values: `isObject`, `asText`, `collapseWhitespace`, `formText` — pure, unit-tested |
 | `lib/resume-build.ts` | Shared "facts → draft → save" pipeline used by `/resume` and Auto mode |
 | `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
@@ -213,6 +219,8 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | Hassle Receipt | **Measured / estimated labels per number**: counts and medians come from the app's own timestamps; the manual baseline is an estimate with its source stated |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
 | Applications | **Simulated** — stored locally, never sent to employers; every screen says so |
+| Daily search | **Real** re-scoring of the snapshot for your profile at the chosen time (in-process scheduler, runs while the app runs) or on **Run now**; compares with the previous run |
+| Daily search report e-mail | **SIMULATED** — written and stored on `/reports`, not sent (no mail server configured) |
 
 JobBoard has its own name and design and is not affiliated with Profesia.
 
