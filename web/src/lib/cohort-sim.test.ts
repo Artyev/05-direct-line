@@ -21,13 +21,21 @@ describe("cohortInsights", () => {
 
   it("computes the rate per application and hides small groups", () => {
     const tiny: CohortStudent[] = [
-      { family: "qa", cvLanguage: "sk", publicProjectLink: true, applications: 4, interviews: 1 },
+      { family: "qa", cvLanguage: "sk", publicProjectLink: true, ledWithRoleProject: true, applications: 4, interviews: 1 },
       ...Array.from({ length: MIN_COHORT_GROUP }, () => ({
-        family: "qa", cvLanguage: "en" as const, publicProjectLink: false, applications: 10, interviews: 3,
+        family: "qa", cvLanguage: "en" as const, publicProjectLink: false, ledWithRoleProject: false, applications: 10, interviews: 3,
       })),
     ];
-    const [byLink] = cohortInsights(tiny);
+    const [, byLink] = cohortInsights(tiny);
     expect(byLink.groups[0]).toMatchObject({ students: 1, ratePercent: null });
     expect(byLink.groups[1]).toMatchObject({ students: MIN_COHORT_GROUP, applications: 50, interviews: 15, ratePercent: 30 });
+  });
+
+  it("answers 'which project to feature' (slide 8) with a group per featured-project kind", () => {
+    const [byProject] = cohortInsights();
+    expect(byProject.title).toMatch(/project the CV led with/);
+    expect(byProject.groups.every((group) => group.students >= MIN_COHORT_GROUP)).toBe(true);
+    const [matching, unrelated] = byProject.groups;
+    expect(matching.ratePercent ?? 0).toBeGreaterThan(unrelated.ratePercent ?? 0);
   });
 });

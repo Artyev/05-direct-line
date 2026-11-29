@@ -112,6 +112,12 @@ export async function readGithubRepo(url: string, author?: string): Promise<Read
         kind: "git",
         ref: `github.com/${owner}/${repo}`,
         title: `${owner}/${repo}`,
+        project: {
+          name: repo,
+          url: `github.com/${owner}/${repo}`,
+          isPublic: true, // the unauthenticated API only reads public repositories
+          description: meta.description?.trim() || null,
+        },
         signals,
         ownCommits: Boolean(author),
         text,

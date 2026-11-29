@@ -14,7 +14,8 @@ export function CohortCard({ optedIn }: { optedIn: boolean }) {
           </h2>
           <p className="mt-1 text-xs text-slate-600">
             Opt-in. Would share only: role family, outcome (interview / offer / rejection / no reply) and CV features
-            (CV language, public project link yes/no). Never CV text, letters, names or employers.
+            (CV language, public project link yes/no, whether the CV led with a project matching the role). Never CV text,
+            letters, names or employers.
           </p>
         </div>
         <CohortToggle optedIn={optedIn} />

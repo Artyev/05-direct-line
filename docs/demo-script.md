@@ -13,7 +13,8 @@ lists what to show in the app and what to say. The whole demo takes about 6 minu
 3. Fallback: `npm run e2e` walks the whole journey headless in about 20 s and prints a ✓ for each step.
 
 ## Slide 1 — JobMaxxer
-Show the app shell: the "JobMaxxer by Direct Line" mark, the same glass look as the slides.
+Show the first screen (`/onboarding`): the "JobMaxxer by Direct Line" mark and the tagline "A better way to apply for
+your first job in IT.", in the same glass look as the slides.
 Say: "We're Direct Line, and this is JobMaxxer: a better way to apply for your first job in IT."
 
 ## Slide 2 — An IT student with work to show
@@ -35,7 +36,8 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
 
 ## Slide 6 — One verified profile powers the search
 1. **Scan repos and chat history**: on `/onboarding/import/sessions`, click **Use demo sessions**. Point at the card
-   with the **AI generated** badge.
+   with the **AI generated** badge. A Git import (a public GitHub URL) also adds the repository as an unverified
+   project on My experience → Projects ("skills, technologies, and projects").
 2. **One-time skills interview**: `/interview` → **Start the interview**. The first question shows its evidence.
    Answer it in free text, e.g. *"The AI wrote the manifest, I only ran it locally."* It is saved as **partial**,
    never verified, and the reply says what was saved. Click **Undo** to show nothing is final.
@@ -46,6 +48,8 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
    - "0 unverified claims · N lines traced to your sources"; **Show evidence** displays the source of each line.
    - "Left out for this job: Image classifier, Route planner" shows that unrelated ML work stays out.
    - The cover letter is in Slovak for a Slovak offer.
+   - "From your past applications" above the setup brings slide 8's "what to try next" into the next draft.
+   - The setup card names the guidance: Europass and MIT (project, action, result).
    - Optional: type "I configured Docker containers" into the summary and click **Save**. It is removed with "Docker
      is not verified in your profile".
 5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply: Search
@@ -68,6 +72,7 @@ On `/applications`, select an application. The right panel reads like the slide:
    This is correlation in the student's own history, with counts.
 
 **Opt-in**: **Turn on sharing** shows group insights from a SIMULATED cohort of 40 students, with n for every number.
+The first insight answers the speaker note's question: *which project to feature for a similar role*.
 
 Close: "Deterministic scoring, every AI output checked by code, 280 unit tests and an end-to-end browser test, and
 everything simulated is labelled."

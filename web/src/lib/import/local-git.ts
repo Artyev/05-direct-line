@@ -79,7 +79,18 @@ export async function readLocalRepo(inputPath: string): Promise<ReaderResult> {
         ...files.map((file) => `--- ${file.path}\n${file.content.slice(0, 1500)}`),
       ].join("\n"),
     );
-    return { ok: true, digest: { kind: "git", ref, title: ref, signals, ownCommits: false, text } };
+    return {
+      ok: true,
+      digest: {
+        kind: "git",
+        ref,
+        title: ref,
+        signals,
+        ownCommits: false,
+        text,
+        project: { name: ref, url: null, isPublic: false, description: null },
+      },
+    };
   } catch {
     return { ok: false, error: "Could not read the repository with git. Is git installed?" };
   }

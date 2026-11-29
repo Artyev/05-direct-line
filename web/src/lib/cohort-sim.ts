@@ -2,7 +2,8 @@
 // outcomes for group-level insights"). There is no real cohort: the 40 rows below are SYNTHETIC, hard-coded for the
 // demo, and every number derived from them is labelled SIMULATED in the UI.
 // What a real opt-in would share per student: role family, outcome counts and CV features (CV language, whether a
-// public project link was included) — never CV text, letters, names or employers.
+// public project link was included, whether the CV led with a project matching the role) — never CV text, letters,
+// names or employers.
 // Pure module — unit-tested in cohort-sim.test.ts.
 
 export const COHORT_LABEL = "SIMULATED";
@@ -14,6 +15,8 @@ export type CohortStudent = {
   family: string;
   cvLanguage: "sk" | "en";
   publicProjectLink: boolean;
+  /** The CV led with a project that matches the role ("which project to feature for a similar role", slide 8). */
+  ledWithRoleProject: boolean;
   applications: number;
   interviews: number;
 };
@@ -36,11 +39,19 @@ const ROWS: [string, "sk" | "en", boolean, number, number][] = [
   ["data", "en", true, 4, 2],
 ];
 
+/**
+ * SYNTHETIC rule for the featured-project column: the CV led with a role-matching project when the student got an
+ * interview for at least one in four applications, with every 7th row flipped as noise. Deterministic by design.
+ */
+const ledWithRoleProject = (index: number, applications: number, interviews: number): boolean =>
+  (interviews * 4 >= applications) !== (index % 7 === 6);
+
 export const SIMULATED_COHORT: readonly CohortStudent[] = ROWS.map(
-  ([family, cvLanguage, publicProjectLink, applications, interviews]) => ({
+  ([family, cvLanguage, publicProjectLink, applications, interviews], index) => ({
     family,
     cvLanguage,
     publicProjectLink,
+    ledWithRoleProject: ledWithRoleProject(index, applications, interviews),
     applications,
     interviews,
   }),
@@ -72,9 +83,17 @@ function group(label: string, students: readonly CohortStudent[]): CohortGroup {
   };
 }
 
-/** Deterministic aggregates over the SIMULATED cohort: by public project link and by CV language. */
+/** Deterministic aggregates over the SIMULATED cohort: by featured project, public project link and CV language. */
 export function cohortInsights(cohort: readonly CohortStudent[] = SIMULATED_COHORT): CohortInsight[] {
   return [
+    {
+      title: "Interview rate by the project the CV led with (similar roles)",
+      groups: [
+        group("Led with a project matching the role", cohort.filter((student) => student.ledWithRoleProject)),
+        group("Led with an unrelated project", cohort.filter((student) => !student.ledWithRoleProject)),
+      ],
+      simulated: COHORT_LABEL,
+    },
     {
       title: "Interview rate by public project link in the CV",
       groups: [
