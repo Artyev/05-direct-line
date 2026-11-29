@@ -46,19 +46,22 @@ export async function createProfileAction(_prev: ActionResult, formData: FormDat
   return { ok: true, message: "Saved." };
 }
 
-export async function loadDemoProfileAction(): Promise<ActionResult> {
+/** With `then=jobs` (fresh install: the button sits next to the profile form) a loaded demo opens /jobs directly. */
+export async function loadDemoProfileAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  let result: ActionResult;
   try {
     const applications = await loadDemoStory();
     revalidatePath("/applications");
     revalidatePath("/goals");
     revalidatePath("/interview");
-    return { ok: true, message: `Demo loaded: Alex Kovac with ${applications} SIMULATED applications over 3 weeks.` };
+    result = { ok: true, message: `Demo loaded: Alex Kovac with ${applications} SIMULATED applications over 3 weeks.` };
   } catch {
-    return { ok: false, message: "Could not load the demo. Try again." };
-  } finally {
-    revalidatePath("/onboarding");
-    revalidatePath("/experience");
+    result = { ok: false, message: "Could not load the demo. Try again." };
   }
+  revalidatePath("/onboarding");
+  revalidatePath("/experience");
+  if (result.ok && formText(formData, "then") === "jobs") redirect("/jobs");
+  return result;
 }
 
 export async function savePrefsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {

@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { InterviewLink } from "@/components/interview-link";
 import { IdentityForm } from "./identity-form";
 import { SourcesStep } from "./sources-step";
+import { DemoLoader } from "./demo-loader";
 import { PrefsForm } from "./prefs-form";
 import { SkillsManager } from "./skills-manager";
 import { ProposalList } from "./proposal-list";
@@ -66,7 +67,10 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
         profile ? (
           <SourcesStep />
         ) : (
-          <IdentityForm />
+          <div className="space-y-6">
+            <IdentityForm />
+            <DemoLoader hasProfile={false} />
+          </div>
         )
       ) : null}
       {step === 2 ? (
