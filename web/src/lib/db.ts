@@ -162,6 +162,32 @@ CREATE TABLE IF NOT EXISTS interview_messages (
   meta_json TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+-- What was sent: one snapshot per sent application (lib/snapshots.ts). cv_version = snapshots so far + 1.
+CREATE TABLE IF NOT EXISTS application_snapshots (
+  application_id INTEGER PRIMARY KEY,
+  cv_version INTEGER NOT NULL,
+  headline TEXT NOT NULL,
+  highlighted_project TEXT,
+  skills_json TEXT NOT NULL,
+  letter_language TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+-- SIMULATED demo inbox (lib/inbox.ts). application_id is set once an email is applied to an application;
+-- dismissed = the user said "not about my applications".
+CREATE TABLE IF NOT EXISTS inbox_emails (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_name TEXT,
+  from_address TEXT,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  received_at TEXT NOT NULL,
+  application_id INTEGER,
+  match_kind TEXT CHECK (match_kind IN ('interview','rejected','offer','other')),
+  simulated INTEGER NOT NULL DEFAULT 1,
+  dismissed INTEGER NOT NULL DEFAULT 0
+);
+-- Small key/value settings (lib/settings.ts): email_connected, email_synced_at, email_sync_count, cohort_opt_in.
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 type SeedOffer = {

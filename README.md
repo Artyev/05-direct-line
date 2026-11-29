@@ -73,7 +73,7 @@ All environment variables are listed and explained in `web/.env.example` (`BOARD
 override file locations).
 
 ```bash
-npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, gap filters, skill guides, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs, resume facts, resume relevance, resume claim check, weekly goals, board client, simulated replies, receipt
+npm test           # unit tests (Vitest): application validation, skill keys, matching, gaps, gap filters, skill guides, job filters, job display, profile validators, source labels, LLM parsing, git signals, sessions, extraction, GitHub URLs, resume facts, resume relevance, resume claim check, weekly goals, board client, simulated replies, receipt, snapshots, email matcher, simulated inbox, next draft, cohort
 npm run lint       # ESLint
 npm run build      # type check + production build
 npm run e2e        # whole journey in headless Chromium against a running app (E2E_BASE_URL, default :3000)
@@ -101,6 +101,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `/experience` | Skills, projects, and the "To review" tab |
 | `/interview` | Skills interview chat: one code-chosen question at a time (quick replies or free text), Undo on every save, "keep it current" updates with Confirm |
 | `/applications?status=&q=&id=` | Track applications sent to JobBoard, SIMULATED employer replies, Auto mode card, status history |
+| `/applications?status=&q=&id=` | Track applications sent to JobBoard: **Connect email (demo)** → SIMULATED inbox + Sync, emails matched to applications ("Needs your confirmation" when unsure), Auto mode card, history panel *What was sent → What happened → What to try next*, opt-in group insights (SIMULATED cohort) |
 | `/receipt` | Hassle Receipt: measured / estimated / simulated numbers for this user's work |
 | `/integrations` | Past imports and links to the import pages |
 | `/board` | JobBoard (simulated portal) |
@@ -111,12 +112,22 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 |---|---|
 | `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `weekly_goals`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
 | `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `interview_messages`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
+| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `application_snapshots`, `inbox_emails`, `settings`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
 | `lib/board-client.ts` | Client side of the JobBoard API: payload type, `mapBoardResponse`, `mapNetworkError`, `resumePlainText` — pure, unit-tested |
 | `lib/send-application.ts` | Server-only sender: builds the PDF, POSTs to the JobBoard API over HTTP (15 s timeout), records the result |
 | `lib/applications.ts` | Storage of sent applications and their events: `recordSent`, `listApplications`, `getApplication`, `addReply`, `countsByStatus` |
 | `lib/simulated-replies.ts` | SIMULATED employer replies, deterministic and weighted by score — pure, unit-tested |
+| `lib/application-snapshot.ts` | "What was sent": snapshot from the draft (highlighted = first project), CV version = snapshots so far + 1 — pure, unit-tested |
+| `lib/snapshots.ts` | Storage of `application_snapshots` (written in `recordSent`'s transaction); demo-seed helper `insertSnapshot` |
+| `lib/email-match.ts` | Email → application matcher (employer + role words, diacritics-insensitive), kind from EN/SK keywords, `planInbox` (idempotent by email id) — pure, unit-tested |
+| `lib/simulated-inbox.ts` | SIMULATED employer emails per sync week (Slovak/English, some without the role title) — pure, unit-tested |
+| `lib/inbox.ts` | Storage of `inbox_emails`; `applyEmailToApplication` (one transaction, never twice); demo-seed helper `insertInboxEmail` |
+| `lib/inbox-sync.ts` | One Sync: generate the week's emails, store them, auto-apply exact matches |
+| `lib/settings.ts` | Key/value `settings` (`email_connected`, `email_synced_at`, `email_sync_count`, `cohort_opt_in`); `setSetting` |
+| `lib/next-draft.ts` | "What to try next": 3 explicit rules over the student's own history, n ≥ 2 per group, correlation wording — pure, unit-tested |
+| `lib/cohort-sim.ts` | SIMULATED cohort of 40 synthetic students and its aggregates (n per group, small groups hidden) — pure, unit-tested |
 | `lib/receipt.ts` | Hassle Receipt math: median, manual range, labels — pure, unit-tested |
 | `lib/resume-pdf.ts` | Resume PDF renderer (pdf-lib, A4, bundled Noto Sans for Slovak letters), shared by the download route and the sender |
 | `lib/value.ts` | Shared helpers for untrusted values: `isObject`, `asText`, `collapseWhitespace`, `formText` — pure, unit-tested |
@@ -192,6 +203,11 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | Resume and cover letter | **Drafted by an LLM** (GLM-5.3) from verified facts only; every line checked by code (`checkDraft`), untraceable lines removed and listed |
 | Sending applications | **Real HTTP call** to the JobBoard mock API (`POST /api/board/applications`, 15 s timeout, `X-Board-Key` when `BOARD_API_KEY` is set); nothing reaches real employers |
 | Employer replies | **SIMULATED** (deterministic, weighted by match score — `lib/simulated-replies.ts`); every event is marked `simulated = 1` and labelled in the UI |
+| Email inbox | **SIMULATED** demo inbox — no mailbox is read; emails are generated per Sync (`lib/simulated-inbox.ts`), stored with `simulated = 1` and labelled. A real version would use read-only Gmail/Outlook access |
+| Email matching | **Computed** by rules (`lib/email-match.ts`, no LLM); only exact matches change a status, unsure ones wait for the student's confirmation |
+| What was sent (CV version, highlighted project) | **Measured** — snapshot of the resume actually sent, recorded with the application |
+| What to try next | **Computed** from the student's own history (counts shown, n ≥ 2 per group, "correlation, not cause") |
+| Group insights | **SIMULATED** — 40 synthetic students hard-coded in `lib/cohort-sim.ts`; opt-in toggle only; every number labelled SIMULATED |
 | Hassle Receipt | **Measured / estimated labels per number**: counts and medians come from the app's own timestamps; the manual baseline is an estimate with its source stated |
 | JobBoard portal and API | **Mock** — stands in for a portal integration that would have to be agreed with a real portal (profesia.sk forbids automated applications) |
 | Applications | **Simulated** — stored locally, never sent to employers; every screen says so |

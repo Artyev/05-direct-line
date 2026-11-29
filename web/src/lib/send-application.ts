@@ -1,7 +1,9 @@
 // Sends one stored resume to JobBoard over HTTP (the integration a real portal would have to agree to).
 // Server-only. The network call is real; the portal is a MOCK, so nothing reaches a real employer.
+// A successful send is recorded with its snapshot ("What was sent": CV version, highlighted project) in one transaction.
 import { headers } from "next/headers";
 import { findApplicationByOffer, recordSent } from "./applications";
+import { snapshotFromDraft } from "./application-snapshot";
 import { formatDate } from "./format";
 import type { SendMode } from "./application-input";
 import { mapBoardResponse, mapNetworkError, resumePlainText, type BoardPayload } from "./board-client";
@@ -125,6 +127,7 @@ export async function sendApplication(offerId: string, mode: SendMode): Promise<
       matchScore: job.score,
       resumeGeneratedAt: stored.createdAt,
       removedClaims: stored.draft.removed.length,
+      snapshot: snapshotFromDraft(stored.draft),
     });
     return { ok: true, applicationId };
   } catch {

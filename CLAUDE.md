@@ -33,6 +33,12 @@ Deck slide 4: "Is the implementation understandable and runnable? Are the UI and
 - **Sending applications:** default *Review* mode — one-click "Approve & send" (CV + motivation letter). Optional *Auto* mode in profile: send when match score ≥ threshold (0–100). Mentors proposed both.
 - **Stack (2026-11-28):** one Next.js (App Router, TypeScript) app in `web/` holding the mock portal now and Direct Line later (route `/board`, API `/api/board/*`); SQLite via Node 22 built-in `node:sqlite` (no native deps). Python stays for the data pipeline; the web app seeds SQLite itself from `data/board_offers.json.gz`.
 - **JobBoard implemented (2026-11-28):** `web/src/app/board/*` (list with keyword/city/junior filters, offer detail, apply form via Server Action + `useActionState`, confirmation `/board/applications/[id]`), API `web/src/app/api/board/applications/route.ts`, data layer `web/src/lib/board.ts`. DB `data/directline.db` (git-ignored) is created by `web/src/lib/db.ts` from the committed seed `data/board_offers.json.gz` (1.8 MB); offers reload when the seed file changes, `board_applications` kept. Next 16 + cacheComponents: every SQLite read calls `await connection()` and `app/board/loading.tsx` provides the Suspense boundary. 201/1018 offers use company-branded templates → `description_text` fallback. Verified end-to-end with headless Chromium (playwright-core).
+- **Inbox + application history (workstream C, 2026-11-29):** "Connect email (demo)" on `/applications` connects a
+  SIMULATED inbox (no mailbox is read; real version = read-only Gmail/Outlook). Rule-based matcher (`lib/email-match.ts`):
+  employer words + role words → only *exact* matches change a status; *likely* ones wait for the student's confirmation.
+  Every send stores a snapshot (CV version = snapshots + 1, highlighted = first project) in `recordSent`'s transaction.
+  "What to try next" = 3 explicit rules over the student's own history (n ≥ 2 per group, correlation wording).
+  Opt-in group insights use a hard-coded SIMULATED cohort of 40 students.
 - Dev machine has little free disk (~3 GB) — keep raw data compressed and out of the repo.
 - **Weekly goals + CV relevance (2026-11-29, workstream D):** `/goals` proposes practice / extend / build goals by
   code (`lib/weekly-goals.ts`, rule table, deterministic ids per week); suggestions are never written while rendering,

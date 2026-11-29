@@ -1,9 +1,12 @@
 // Storage for applications Direct Line sent to JobBoard, plus their status history.
 // Reads used while rendering are async and call connection() first (Cache Components);
 // writes are synchronous and are called from Server Actions / send-application.ts.
+import type { DatabaseSync } from "node:sqlite";
 import { connection } from "next/server";
 import type { SendMode } from "./application-input";
+import type { SnapshotFields } from "./application-snapshot";
 import { getDb } from "./db";
+import { insertSnapshotRow } from "./snapshots";
 
 export const APPLICATION_STATUSES = ["sent", "interview", "rejected", "offer"] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
@@ -107,9 +110,11 @@ export type RecordSentInput = {
   matchScore: number | null;
   resumeGeneratedAt: string | null;
   removedClaims: number;
+  /** "What was sent" — stored in the same transaction as the application (lib/snapshots.ts). */
+  snapshot?: SnapshotFields;
 };
 
-/** Stores a successful send and its first event. Returns the new row id. Throws on a duplicate offer. */
+/** Stores a successful send, its first event and its snapshot. Returns the new row id. Throws on a duplicate offer. */
 export function recordSent(input: RecordSentInput): number {
   const db = getDb();
   const at = new Date().toISOString();
@@ -140,6 +145,7 @@ export function recordSent(input: RecordSentInput): number {
       "Delivered to JobBoard, our simulated portal. Nothing was sent to a real employer.",
       at,
     );
+    if (input.snapshot) insertSnapshotRow(db, id, input.snapshot, at);
     db.exec("COMMIT");
     return id;
   } catch (error) {
@@ -193,20 +199,24 @@ export async function getApplication(id: number): Promise<ApplicationWithEvents 
   return { ...toApplication(row), events: events.map(toEvent) };
 }
 
+export type ReplyInput = { status: ApplicationStatus | null; title: string; body: string; simulated: boolean };
+
+/** Inserts a reply event and moves the status, on an open connection (no transaction of its own). */
+export function insertReplyRow(db: DatabaseSync, applicationId: number, reply: ReplyInput, at: string): void {
+  db.prepare(
+    `INSERT INTO application_events (application_id, kind, status, title, body, simulated, at)
+     VALUES (?, 'reply', ?, ?, ?, ?, ?)`,
+  ).run(applicationId, reply.status, reply.title, reply.body, reply.simulated ? 1 : 0, at);
+  if (reply.status) db.prepare("UPDATE dl_applications SET status = ? WHERE id = ?").run(reply.status, applicationId);
+}
+
 /** Adds a reply event; a non-null status moves the application to it ("no reply" weeks keep the status). */
-export function addReply(
-  applicationId: number,
-  reply: { status: ApplicationStatus | null; title: string; body: string; simulated: boolean },
-): void {
+export function addReply(applicationId: number, reply: ReplyInput): void {
   const db = getDb();
   const at = new Date().toISOString();
   db.exec("BEGIN");
   try {
-    db.prepare(
-      `INSERT INTO application_events (application_id, kind, status, title, body, simulated, at)
-       VALUES (?, 'reply', ?, ?, ?, ?, ?)`,
-    ).run(applicationId, reply.status, reply.title, reply.body, reply.simulated ? 1 : 0, at);
-    if (reply.status) db.prepare("UPDATE dl_applications SET status = ? WHERE id = ?").run(reply.status, applicationId);
+    insertReplyRow(db, applicationId, reply, at);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
