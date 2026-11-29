@@ -106,7 +106,7 @@ export function InterviewChat({
         </form>
       </div>
 
-      <div ref={logRef} role="log" aria-live="polite" aria-label="Messages" className="max-h-[60vh] min-h-64 space-y-3 overflow-y-auto px-5 py-4">
+      <div ref={logRef} role="log" aria-live="polite" aria-label="Messages" className="relative max-h-[60vh] min-h-64 space-y-3 overflow-y-auto px-5 py-4">
         {messages.map((message) => (
           <MessageBubble
             key={message.id}

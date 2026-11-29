@@ -67,6 +67,12 @@ body {
 
 }
 
+/* Behind the glass shell (overscroll, short pages) the page shows the dark base colour, never white. */
+html:has(.theme-glass),
+body:has(.theme-glass) {
+  background: #0a0e2a;
+}
+
 /* Cards and inputs: frosted glass instead of white. */
 .theme-glass .bg-white {
   background-color: rgb(255 255 255 / 0.055);
