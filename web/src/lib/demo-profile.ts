@@ -20,7 +20,7 @@ const DEMO_PREFS: ProfilePrefs = {
   minSalaryEur: null,
   juniorOnly: true,
   sendMode: "review",
-  autoThreshold: 85,
+  autoThreshold: 90, // the pitch deck's example: auto-apply at 90%+ match
 };
 
 const DEMO_SKILLS: ProfileSkillInput[] = [
@@ -106,6 +106,14 @@ const DEMO_PROJECTS: ProjectInput[] = [
     url: "github.com/alex-k/partner-api",
     isPublic: true,
     description: "REST API for a partner catalog with request validation and error handling",
+    sourceKind: "git",
+    verified: true,
+  },
+  {
+    name: "Image classifier",
+    url: "github.com/alex-k/image-classifier",
+    isPublic: true,
+    description: "Course ML project: a PyTorch model that classifies product photos into 12 categories",
     sourceKind: "git",
     verified: true,
   },

@@ -13,7 +13,7 @@ export type ReceiptApplication = {
 
 export type ReceiptInput = {
   applications: ReceiptApplication[];
-  /** Size of the current search — the offers Direct Line screened for this user. */
+  /** Size of the current search — the offers JobMaxxer screened for this user. */
   offersScreened: number;
   /** Skills with status "verified" in the profile. */
   skillsVerified: number;
@@ -91,3 +91,35 @@ export function buildReceipt(input: ReceiptInput): Receipt {
     empty: applications === 0,
   };
 }
+
+/** Context figures from the pitch deck (slide 3), each with its kind and source — shown above the receipt. */
+export type ContextFigure = { label: string; value: string; caption: string; kind: "Estimated" | "External" | "Illustrative"; source: string };
+
+/** Illustrative search size used on the slide: 60–200 applications. */
+export const ILLUSTRATIVE_APPLICATIONS: [number, number] = [60, 200];
+
+export const SEARCH_CONTEXT: ContextFigure[] = [
+  {
+    label: "Write a CV",
+    value: `${MANUAL_MINUTES_MIN}–${MANUAL_MINUTES_MAX} min`,
+    caption: "per application",
+    kind: "Estimated",
+    source: "Team estimate",
+  },
+  {
+    label: "Screen dozens of listings",
+    value: "102 days",
+    caption: "median to a first offer",
+    kind: "External",
+    source: "Huntr Q3 2026 report · 667 users who recorded a first offer",
+  },
+  {
+    label: "Apply to each suitable role",
+    value: `${Math.round((ILLUSTRATIVE_APPLICATIONS[0] * MANUAL_MINUTES_MIN) / 60)}–${Math.round(
+      (ILLUSTRATIVE_APPLICATIONS[1] * MANUAL_MINUTES_MAX) / 60,
+    )} hours`,
+    caption: "over a search",
+    kind: "Illustrative",
+    source: `${ILLUSTRATIVE_APPLICATIONS[0]}–${ILLUSTRATIVE_APPLICATIONS[1]} applications × ${MANUAL_MINUTES_MIN}–${MANUAL_MINUTES_MAX} min`,
+  },
+];

@@ -2,7 +2,7 @@
 // Unit tests for the Hassle Receipt math: median, minute differences, the manual range and the
 // empty state. No database, no network.
 import { describe, expect, it } from "vitest";
-import { buildReceipt, formatMinutes, MANUAL_MINUTES_MAX, MANUAL_MINUTES_MIN, median, minutesBetween } from "./receipt";
+import { buildReceipt, formatMinutes, SEARCH_CONTEXT, MANUAL_MINUTES_MAX, MANUAL_MINUTES_MIN, median, minutesBetween } from "./receipt";
 
 describe("median", () => {
   it("returns null for an empty list", () => {
@@ -87,5 +87,12 @@ describe("formatMinutes", () => {
     expect(formatMinutes(0.2)).toBe("< 1 min");
     expect(formatMinutes(12.4)).toBe("12 min");
     expect(formatMinutes(null)).toBe("—");
+  });
+});
+
+describe("SEARCH_CONTEXT", () => {
+  it("matches the pitch deck figures and labels every one", () => {
+    expect(SEARCH_CONTEXT.map((figure) => figure.value)).toEqual(["10–30 min", "102 days", "10–100 hours"]);
+    expect(SEARCH_CONTEXT.every((figure) => figure.source.length > 0)).toBe(true);
   });
 });
