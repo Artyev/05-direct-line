@@ -1,16 +1,27 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { formUploadError } from "@/lib/upload-limit";
 import { applyAction, type ApplyState } from "../../../actions";
 
 const initial: ApplyState = { errors: {}, values: { name: "", email: "", coverLetter: "" } };
 
 export function ApplyForm({ offerId }: { offerId: string }) {
   const [state, action, pending] = useActionState(applyAction.bind(null, offerId), initial);
-  const e = state.errors;
+  const [sizeError, setSizeError] = useState<string | null>(null);
+  const e = { ...state.errors, cv: sizeError ?? state.errors.cv };
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form
+      action={action}
+      onSubmit={(event) => {
+        const error = formUploadError(event.currentTarget, "cv");
+        setSizeError(error);
+        if (error) event.preventDefault();
+      }}
+      className="space-y-5"
+      noValidate
+    >
       {e.offer && <p className="text-sm text-red-700">{e.offer}</p>}
       <Field label="Full name" error={e.name}>
         <input name="name" required defaultValue={state.values.name} autoComplete="name" className={input} />
