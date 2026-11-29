@@ -25,13 +25,13 @@ export default function OnboardingLayout({ children }: LayoutProps<"/onboarding"
   return (
     <div className={`${plexSans.variable} ${plexMono.variable} theme-glass min-h-screen font-sans`}>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1160px] items-center gap-2 px-9 py-4">
+        <div className="mx-auto flex max-w-[1160px] items-center gap-2 px-4 py-4 md:px-9">
           <Link href="/onboarding">
             <BrandMark />
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1160px] px-9 py-9">{children}</main>
+      <main className="mx-auto w-full max-w-[1160px] px-4 py-6 md:px-9 md:py-9">{children}</main>
     </div>
   );
 }

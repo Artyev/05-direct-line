@@ -10,7 +10,7 @@ export function BrandMark() {
       </span>
       <span className="leading-tight">
         <span className="block text-lg font-semibold tracking-tight">{PRODUCT_NAME}</span>
-        <span className="eyebrow block !text-[0.6rem]">by {TEAM_NAME}</span>
+        <span className="eyebrow block !text-[0.6875rem]">by {TEAM_NAME}</span>
       </span>
     </span>
   );

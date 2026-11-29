@@ -18,13 +18,13 @@ export function GoalCard({ item }: { item: StoredGoal }) {
   const { goal, status } = item;
   return (
     <Card as="article" className={`flex flex-col gap-4 ${status === "skipped" ? "opacity-70" : ""}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-xs font-medium tracking-wide text-blue-700 uppercase">{KIND_LABELS[goal.kind]}</p>
-        <span className={`text-xs font-medium ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>
-      </div>
       <div>
         <h2 className="text-lg font-semibold text-slate-900">{goal.title}</h2>
-        <p className="mt-1 text-sm text-slate-600">{goal.why}</p>
+        <p className="mt-1 text-xs text-slate-500">
+          <span className="font-medium text-blue-700">{KIND_LABELS[goal.kind]}</span> ·{" "}
+          <span className={`font-medium ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>
+        </p>
+        <p className="mt-2 text-sm text-slate-600">{goal.why}</p>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-800">
         {goal.steps.map((step, index) => (

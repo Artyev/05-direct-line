@@ -1,6 +1,7 @@
 "use client";
 
-// Client-side sidebar nav: highlights the active item using usePathname.
+// Client-side navigation: the sidebar (md and up) and a scrollable strip for narrow screens; both highlight the
+// active item using usePathname and read the same NAV config.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { INTEGRATIONS_ITEM, NAV, type NavItem } from "@/components/nav";
@@ -44,6 +45,35 @@ export function SidebarNav() {
       ))}
       <div className="my-3 border-t border-slate-200" />
       <Item item={INTEGRATIONS_ITEM} active={false} />
+    </nav>
+  );
+}
+
+/** Narrow screens: the same items as a horizontally scrollable strip under the top bar. */
+export function MobileNav() {
+  const pathname = usePathname();
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <nav aria-label="Main" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 py-2 md:hidden">
+      {[...NAV, INTEGRATIONS_ITEM]
+        .filter((item) => item.enabled)
+        .map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm ${
+                active ? "bg-blue-50 font-medium text-blue-700" : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <Icon size={16} />
+              {item.label}
+            </Link>
+          );
+        })}
     </nav>
   );
 }

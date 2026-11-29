@@ -30,10 +30,10 @@ body {
   --color-slate-100: rgb(255 255 255 / 0.06);
   --color-slate-200: rgb(255 255 255 / 0.12);
   --color-slate-300: rgb(255 255 255 / 0.22);
-  --color-slate-400: #8a92b8;
-  --color-slate-500: #9ba3c8;
-  --color-slate-600: #b6bcd9;
-  --color-slate-700: #ced3eb;
+  --color-slate-400: #a9b0d4;
+  --color-slate-500: #b9bfdf;
+  --color-slate-600: #cbd0ea;
+  --color-slate-700: #dadef2;
   --color-slate-800: #e1e4f5;
   --color-slate-900: #f2f3fc;
   --color-blue-50: rgb(129 140 248 / 0.12);
@@ -63,10 +63,7 @@ body {
   --color-red-700: #fca5a5;
   --color-red-800: #fecaca;
   color: var(--color-slate-900);
-  background:
-    radial-gradient(1100px 620px at 88% -8%, rgb(139 92 246 / 0.32), transparent 62%),
-    radial-gradient(900px 600px at -8% 108%, rgb(56 189 248 / 0.14), transparent 60%),
-    linear-gradient(160deg, #0a0f2e 0%, #141a46 48%, #251a58 100%);
+  background: linear-gradient(155deg, #0a0e2a 0%, #111640 45%, #1d1650 100%);
 
 }
 
@@ -98,7 +95,7 @@ body {
   color: #e1e4f5;
 }
 .theme-glass .text-blue-700 {
-  color: #aab4ff;
+  color: #bcc4ff;
 }
 .theme-glass .text-blue-800,
 .theme-glass .text-blue-900 {
@@ -107,7 +104,7 @@ body {
 
 /* Primary buttons: the deck's violet → indigo accent. */
 .theme-glass .bg-blue-700 {
-  background-image: linear-gradient(135deg, #7c5cff 0%, #5b6cff 100%);
+  background-image: linear-gradient(135deg, #6a46ee 0%, #4b4fd8 100%);
 }
 
 /* Small mono "eyebrow" labels, as on the slides (THE WORKFLOW, SKILL GAPS …). */
@@ -123,3 +120,49 @@ body {
 .theme-glass [class*="bg-white/"] {
   background-color: rgb(255 255 255 / 0.07);
 }
+
+/* Browser surfaces in the product's palette, and type that reads well on long pages. */
+.theme-glass ::selection {
+  background: rgb(124 92 255 / 0.55);
+  color: #ffffff;
+}
+.theme-glass {
+  caret-color: #a5b4fc;
+  accent-color: #7c5cff;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+.theme-glass ::placeholder {
+  color: #aab1d3;
+  opacity: 1;
+}
+.theme-glass :focus-visible {
+  outline-color: #a5b4fc;
+}
+.theme-glass h1,
+.theme-glass h2,
+.theme-glass h3 {
+  text-wrap: balance;
+}
+.theme-glass p,
+.theme-glass li,
+.theme-glass dd,
+.theme-glass blockquote {
+  text-wrap: pretty;
+}
+.theme-glass table,
+.theme-glass .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The app's faces: IBM Plex Sans / Mono. The root theme is `@theme inline`, so font-sans/font-mono inline Geist;
+   these rules give the glass scope its own faces. */
+.theme-glass,
+.theme-glass .font-sans {
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+}
+.theme-glass .font-mono,
+.theme-glass code,
+.theme-glass pre {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+}
+
