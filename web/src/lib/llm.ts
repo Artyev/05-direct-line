@@ -7,8 +7,10 @@ export type LlmResult<T> = { ok: true; value: T } | { ok: false; error: string }
 
 type ChatOptions = { timeoutMs?: number };
 
-const DEFAULT_TIMEOUT_MS = 60_000;
-const RETRY_DELAYS_MS = [1_000, 3_000];
+// Healthy answers take 1–8 s (interview ~1 s, resume ~3 s, imports up to ~8 s). Two tries of 20 s keep the worst
+// case near 40 s, so a button never spins for minutes; then the caller shows its fallback or a clear message.
+const DEFAULT_TIMEOUT_MS = 20_000;
+const RETRY_DELAYS_MS = [1_000];
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -73,7 +75,7 @@ async function attempt(config: Config, system: string, user: string, timeoutMs: 
   }
 }
 
-/** Sends one JSON-mode chat request and validates the parsed answer. Retries transient failures twice. */
+/** Sends one JSON-mode chat request and validates the parsed answer. Retries a transient failure once. */
 export async function chatJson<T>(
   system: string,
   user: string,
