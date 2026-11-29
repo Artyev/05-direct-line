@@ -6,17 +6,22 @@ import { OFFERS_SNAPSHOT } from "@/lib/job-display";
 import { searchTimeOrDefault } from "@/lib/daily-search";
 import { listSearchRuns } from "@/lib/search-runs";
 import { readSettings } from "@/lib/settings";
+import { getProfile } from "@/lib/profile";
 import { RunNowButton } from "./run-now-button";
 
 export async function DailySearchBar() {
-  const [settings, runs] = await Promise.all([readSettings(), listSearchRuns(1)]);
+  const [settings, runs, profile] = await Promise.all([readSettings(), listSearchRuns(1), getProfile()]);
+  const auto = profile?.prefs.sendMode === "auto" ? ` · auto-sends at ${profile.prefs.autoThreshold}+` : "";
   const last = runs[0] ?? null;
   const schedule =
     settings.search_enabled === "0" ? "Daily search is off" : `Daily search runs at ${searchTimeOrDefault(settings.search_time)}`;
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
       <p>
-        <span className="font-medium text-slate-900">{schedule}</span>
+        <span className="font-medium text-slate-900">
+          {schedule}
+          {settings.search_enabled === "0" ? "" : auto}
+        </span>
         {last ? (
           <>
             {" · last "}

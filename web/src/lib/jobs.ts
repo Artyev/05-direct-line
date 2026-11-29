@@ -304,3 +304,21 @@ export async function getJob(id: string, profile: Profile): Promise<JobDetail | 
     languages,
   };
 }
+
+let marketSkillCache: string[] | null = null;
+
+/**
+ * Skill names that at least two offers in the snapshot ask for (≈ 1 000). The resume claim check uses them to catch a
+ * skill the student never confirmed even when this job does not mention it. Cached per process: the snapshot is static.
+ */
+export function marketSkillNames(): string[] {
+  if (marketSkillCache) return marketSkillCache;
+  const counts = new Map<string, number>();
+  for (const row of getDb().prepare("SELECT skills_json FROM offers").all() as { skills_json: string }[]) {
+    for (const requirement of parseRequirements(row.skills_json)) {
+      counts.set(requirement.name, (counts.get(requirement.name) ?? 0) + 1);
+    }
+  }
+  marketSkillCache = [...counts].filter(([, count]) => count >= 2).map(([name]) => name);
+  return marketSkillCache;
+}

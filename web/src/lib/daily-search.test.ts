@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReport, diffRuns, isRunDue, nextRunAt, parseSearchTime, searchTimeOrDefault, type ScoredJob } from "./daily-search";
+import { autoSendLines, buildReport, diffRuns, isRunDue, nextRunAt, parseSearchTime, searchTimeOrDefault, type ScoredJob } from "./daily-search";
 
 const at = (h: number, m = 0) => new Date(2026, 10, 29, h, m); // 29 Nov 2026, local time
 
@@ -99,5 +99,25 @@ describe("buildReport", () => {
     const report = buildReport({ ...base, total: 0, top: [], diff: diffRuns([], { a: 70, b: 40 }) });
     expect(report.subject).toContain("2 jobs left your search");
     expect(report.body).toContain("no job matches your search preferences");
+  });
+
+  it("lists what Auto mode sent and what it could not send", () => {
+    const report = buildReport({
+      ...base,
+      diff: diffRuns([job("a", 92)], null),
+      autoSend: { threshold: 90, sent: [{ title: "Java Developer", score: 92 }], failed: [{ title: "QA", reason: "JobBoard failed" }] },
+    });
+    expect(report.body).toContain("Auto mode (match 90 or higher, max 5 per run):");
+    expect(report.body).toContain("- sent to JobBoard (SIMULATED portal): Java Developer · 92/100");
+    expect(report.body).toContain("- not sent: QA — JobBoard failed");
+  });
+
+  it("says when Auto mode sent nothing, or why it could not run", () => {
+    expect(autoSendLines({ threshold: 90, sent: [], failed: [] })).toContain("- no new job reached 90 — nothing was sent");
+    expect(autoSendLines({ threshold: 90, sent: [], failed: [], blocked: "verify a skill first" })).toEqual([
+      "Auto mode (match 90 or higher, max 5 per run):",
+      "- nothing was sent: verify a skill first",
+    ]);
+    expect(buildReport({ ...base, diff: diffRuns([job("a", 70)], null) }).body).not.toContain("Auto mode");
   });
 });

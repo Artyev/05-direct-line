@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { findApplicationByOffer } from "@/lib/applications";
 import { formatDate } from "@/lib/format";
 import { getJob } from "@/lib/jobs";
-import { formatSalary, languageRows, visibleFlags, workModeLabel } from "@/lib/job-display";
+import { formatSalary, isQuotedEvidence, languageRows, visibleFlags, workModeLabel } from "@/lib/job-display";
 import type { ReqMatch } from "@/lib/matching";
 import { getProfile } from "@/lib/profile";
 import { AlertCircleIcon, InfoIcon } from "@/components/icons";
@@ -74,7 +74,11 @@ export default async function JobDetailPage({ params }: PageProps<"/jobs/[id]">)
                     </span>
                     <div>
                       <p className="text-sm font-medium text-slate-900">{flag.message}</p>
-                      {flag.evidence ? <p className="mt-1 text-sm text-slate-600">“{flag.evidence}”</p> : null}
+                      {flag.evidence ? (
+                        <p className="mt-1 text-sm text-slate-600">
+                          {isQuotedEvidence(flag) ? `Offer says: “${flag.evidence}”` : flag.evidence}
+                        </p>
+                      ) : null}
                     </div>
                   </li>
                 ))}

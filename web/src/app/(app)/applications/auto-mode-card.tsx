@@ -1,4 +1,5 @@
-// Auto mode card on /applications. Shows the threshold and how many jobs qualify, then runs autoSendAction.
+// Auto mode card on /applications: the threshold, how many jobs qualify, and "Send them now" (the same run the
+// daily search does automatically, see lib/auto-send-run.ts).
 // Client component: useActionState over the Server Action, which recomputes the qualifying jobs itself.
 "use client";
 
@@ -25,14 +26,15 @@ export function AutoModeCard({
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-slate-700">
       <p className="font-medium text-slate-900">
-        Auto mode is on · sends when the match is {threshold} or higher
+        Auto mode is on · the daily search sends jobs with a match of {threshold} or higher (max 5 per run)
       </p>
       <p className="mt-1">
-        {candidates.length === 1 ? "1 job qualifies" : `${candidates.length} jobs qualify`} and {candidates.length === 1 ? "has" : "have"} no application yet.
+        {candidates.length === 1 ? "1 job qualifies" : `${candidates.length} jobs qualify`} and {candidates.length === 1 ? "has" : "have"} no
+        application yet. Each sent job is listed in the daily report.
       </p>
       <form action={formAction} className="mt-3 space-y-2">
         <Button type="submit" disabled={pending || candidates.length === 0}>
-          {pending ? "Sending…" : "Prepare & send (max 5)"}
+          {pending ? "Sending…" : "Send them now (max 5)"}
         </Button>
         <p className="text-xs text-slate-600">
           Each job gets a fresh resume from verified facts, then goes to JobBoard, our simulated portal.

@@ -93,11 +93,32 @@ export type ReportInput = {
   awaitingReplies: number;
   snapshotDate: string;
   appUrl: string;
+  /** Auto mode's part of this run (null when Auto mode is off). */
+  autoSend?: AutoSendSummary | null;
+};
+
+/** What Auto mode did during a run, as shown in the report. */
+export type AutoSendSummary = {
+  threshold: number;
+  sent: { title: string; score: number | null }[];
+  failed: { title: string; reason: string }[];
+  /** Why nothing could be sent at all (no verified skill, no e-mail …), if so. */
+  blocked?: string;
 };
 
 export type Report = { to: string; subject: string; body: string };
 
 const line = (job: ScoredJob) => `- ${job.title} · ${job.employer ?? "employer not listed"} · ${job.score ?? "—"}/100`;
+
+/** The Auto mode section of the report: what was sent to JobBoard (the SIMULATED portal) and what was not. */
+export function autoSendLines(auto: AutoSendSummary): string[] {
+  const lines = [`Auto mode (match ${auto.threshold} or higher, max 5 per run):`];
+  if (auto.blocked) return [...lines, `- nothing was sent: ${auto.blocked}`];
+  lines.push(...auto.sent.map((job) => `- sent to JobBoard (SIMULATED portal): ${job.title} · ${job.score ?? "—"}/100`));
+  lines.push(...auto.failed.map((job) => `- not sent: ${job.title} — ${job.reason}`));
+  if (auto.sent.length === 0 && auto.failed.length === 0) lines.push(`- no new job reached ${auto.threshold} — nothing was sent`);
+  return lines;
+}
 
 /** The search report e-mail (plain text). Every number comes from the run; nothing is invented. */
 export function buildReport(input: ReportInput): Report {
@@ -138,6 +159,7 @@ export function buildReport(input: ReportInput): Report {
       `Skill to build next: ${input.topGap.name} — ${input.topGap.demand} of ${input.total} jobs mention it, about +${Math.round(input.topGap.avgScoreGain)} average match (estimated).`,
     );
   }
+  if (input.autoSend) parts.push("", ...autoSendLines(input.autoSend));
   if (input.awaitingReplies > 0) parts.push("", `${input.awaitingReplies} application(s) are still waiting for a reply.`);
   parts.push(
     "",

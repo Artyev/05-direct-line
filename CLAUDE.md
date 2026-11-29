@@ -126,6 +126,16 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   (judging: "understandable and runnable"); `pipeline/data/` git-ignored, keys via `pipeline/.env` (template
   `.env.example`). The snapshot date now comes from `listing.json`, not today. Steps 3–5 reproduce the committed seed
   exactly. The workspace keeps a `market` symlink to `pipeline/`.
+- **App matches the pitch deck (2026-11-29, user decision: adapt the app, not the slides):**
+  - Auto mode really sends: a due daily search (and Run now) sends every new job ≥ threshold, max 5 per run, and the
+    report lists them. Drafting/sending need a request scope, so the scheduler POSTs `/api/internal/daily-run` on
+    127.0.0.1:$PORT with a per-process key (`lib/internal-key.ts`); shared logic in `lib/auto-send-run.ts`.
+  - Claim check knows ~1 000 market skill names (`marketSkillNames`, exact case; plain words ignored at a sentence
+    start), plurals, the headline, and "N years" not stated in a fact; confirmed names, words in fact texts and the
+    job's own title/employer in sentences about the application are not claims. `/receipt` re-checks every sent
+    resume (`lib/claim-recheck.ts`) instead of a hard-coded 0.
+  - "Junior but 2+ years" is shown only with the offer's quote; computed flag evidence is not shown in quotes.
+  - SIMULATED tags on Interview / Offer / Rejected statuses and in the demo top bar; resume badge says AI or template.
 - **Logic audit fixes (2026-11-29):** import buttons 404'd (`/import/*`); re-imports duplicated open proposals;
   auto-send trusted posted ids (now recomputed on the server, `lib/auto-send.ts`); forms lost input after a
   validation error (actions echo `values`); interview Undo refused when the skill changed after that answer;

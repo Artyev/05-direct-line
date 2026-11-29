@@ -5,6 +5,7 @@ import {
   formatLocation,
   formatSalary,
   languageRows,
+  isQuotedEvidence,
   visibleFlags,
   workModeLabel,
 } from "./job-display";
@@ -77,6 +78,14 @@ describe("visibleFlags", () => {
 
   it("returns an empty list when everything is hidden", () => {
     expect(visibleFlags([flag("salary_vs_market")])).toEqual([]);
+  });
+
+  it("shows 'junior but asks for years' only together with the offer's own words", () => {
+    const quoted = { ...flag("junior_requires_experience"), evidence: "Počet rokov praxe: 2" };
+    const derived = { ...flag("junior_requires_experience"), evidence: "min_years_experience=2 (from offer text)" };
+    expect(visibleFlags([quoted, derived])).toEqual([quoted]);
+    expect(isQuotedEvidence(quoted)).toBe(true);
+    expect(isQuotedEvidence({ ...flag("reposted"), evidence: "published: 2026-11-02" })).toBe(false);
   });
 });
 
