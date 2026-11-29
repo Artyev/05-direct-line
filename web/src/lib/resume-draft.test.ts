@@ -1,6 +1,7 @@
 // Unit tests for resume-draft.ts: the claim check removes unverified claims, unknown fact ids and
 // hallucinated skills; the skills list is built by code; the template draft never invents a skill.
 import { describe, expect, it } from "vitest";
+import { CODE_GUIDELINE_IDS } from "./resume-guidelines";
 import type { LlmResult } from "./llm";
 import type { ReqMatch } from "./matching";
 import type { Profile, ProfileSkillRow } from "./profile";
@@ -178,6 +179,7 @@ describe("templateDraft", () => {
     const text = `${draft.summary} ${draft.coverLetter.text} ${draft.projects.flatMap((proj) => proj.bullets.map((b) => b.text)).join(" ")}`;
     expect(text.toLowerCase()).not.toContain("docker");
     expect(draft.generator).toBe("template");
+    expect(draft.guidelines).toEqual(CODE_GUIDELINE_IDS);
   });
 });
 
@@ -206,6 +208,27 @@ describe("draftResume with an injected LLM", () => {
     expect(bullets).toEqual(["Built the API client in TypeScript."]);
     expect(draft.removed.some((item) => item.reason.includes("Kubernetes"))).toBe(true);
     expect(draft.coverLetter.text).not.toContain("Kubernetes");
+  });
+
+  it("sends the cited guidelines to the model and keeps the ids it reports", async () => {
+    const p = profile([skill({})]);
+    let system = "";
+    const fakeLlm = async (prompt: string): Promise<LlmResult<unknown>> => {
+      system = prompt;
+      return {
+        ok: true,
+        value: {
+          headline: "Junior backend developer",
+          summary: "TypeScript developer.",
+          projects: [],
+          coverLetter: "Dear hiring team.",
+          guidelines: ["mit-par", "invented-rule"],
+        },
+      };
+    };
+    const draft = await draftResume(facts, job(), p, ["typescript"], fakeLlm);
+    expect(system).toContain("[harvard-keywords] (Harvard)");
+    expect(draft.guidelines).toEqual([...CODE_GUIDELINE_IDS, "mit-par"]);
   });
 
   it("falls back to the template draft when the LLM fails", async () => {

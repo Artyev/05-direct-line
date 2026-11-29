@@ -22,6 +22,7 @@ import { Editor } from "./editor";
 import { Preview, type EvidenceMap } from "./preview";
 import { SendButton } from "./send-button";
 import { GenerateForm } from "./generate-form";
+import { GuidelinesNote } from "./guidelines-note";
 
 /** "What to try next" from the student's own history (pitch slide 8), as a short tip next to Generate. */
 async function HistoryAdvice() {
@@ -169,6 +170,8 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
                 </ul>
               </div>
             )}
+
+            <GuidelinesNote ids={stored.draft.guidelines} />
 
             {sent ? (
               <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">

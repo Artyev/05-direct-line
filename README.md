@@ -29,7 +29,7 @@ deck slide by slide.
 | 4 | Requirements per vacancy, proof of experience | `/jobs/[id]`: verbatim quotes, a status per requirement, Reality check |
 | 6 | Scan repos and chat history (skills, technologies, projects) | `/onboarding/import/*`: GitHub / local git, Claude Code & Codex `.jsonl`, CV PDF; a Git import also adds the repo as a project |
 | 6 | One-time skills interview; keep it current in chat | `/interview`: the code asks, GLM classifies, code validates, every save can be undone |
-| 6 | Tailor the CV (Europass / MIT, lead with relevant work) | `/resume`: verified facts only, irrelevant projects left out, PDF |
+| 6 | Tailor the CV (Harvard / MIT / Europass guidelines, lead with relevant work) | `/resume`: verified facts only, irrelevant projects left out, PDF |
 | 6 | Rank vacancies; apply manually or auto-apply at 90 %+ | `/jobs`, **Approve & send** → JobBoard API, Auto mode |
 | FigJam | Search once a day at 20:00 or run it now; report by e-mail | Jobs header **Run now**, in-process scheduler, `/reports` (the e-mail is SIMULATED) |
 | 7 | Skill gaps; weekly goals; email integration | `/skills`, `/goals`, the demo inbox on `/applications` (SIMULATED) |
@@ -176,6 +176,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/weekly-goals.ts` | `proposeGoals`: practice / extend / build goals from the gaps and projects (rule table, deterministic ids), `mergeWeek`, `parseGoal` — pure, unit-tested |
 | `lib/goals.ts` | `weekly_goals` storage (`listGoalsForWeek`, `listPastGoals`, `insertGoal`, `setGoalStatus`) and `suggestGoals(profile)` |
 | `lib/resume-draft.ts` | LLM draft + `checkDraft` claim check + deterministic `templateDraft` + `offerLanguage` — pure except the injected LLM, unit-tested |
+| `lib/resume-guidelines.ts` | Cited resume guidelines (Harvard FAS career services, MIT CAPD, Europass): which ones code guarantees, which ones go into the prompt; the model reports the ids it applied — pure, unit-tested |
 | `lib/resumes.ts` | Storage of generated resumes (`resumes` table, incl. `created_at`), defensive JSON parsing |
 | `app/onboarding/*` | Onboarding steps and the three import pages (`/onboarding/import/git`, `/onboarding/import/sessions`, `/onboarding/import/resume`) |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
@@ -206,7 +207,7 @@ No native modules: SQLite is Node's built-in `node:sqlite`.
 | Resume import | **Real** PDF text extraction (`unpdf`); the demo resume is **SIMULATED** |
 | Skill proposals | **LLM** (GLM-5.3), quotes verified by code; deterministic file signals are computed without the LLM |
 | Skills interview | Questions chosen by code; free-text answers classified by GLM-5.3, validated by code, every save undoable. Without an LLM the quick-reply buttons still work |
-| Resume and cover letter | **Drafted by an LLM** (GLM-5.3) from verified facts only; every line checked by code (`checkDraft`), untraceable lines removed and listed |
+| Resume and cover letter | **Drafted by an LLM** (GLM-5.3) from verified facts only; every line checked by code (`checkDraft`), untraceable lines removed and listed; follows cited Harvard / MIT / Europass guidelines (code-guaranteed ones marked, the AI's own report labelled as such) |
 | Sending applications | **Real HTTP call** to the JobBoard mock API (`POST /api/board/applications`, 15 s timeout, `X-Board-Key` when `BOARD_API_KEY` is set); nothing reaches real employers |
 | Employer replies | **SIMULATED** (deterministic, weighted by match score — `lib/simulated-replies.ts`); every event is marked `simulated = 1` and labelled in the UI |
 | Email inbox | **SIMULATED** demo inbox — no mailbox is read; emails are generated per Sync (`lib/simulated-inbox.ts`), stored with `simulated = 1` and labelled. A real version would use read-only Gmail/Outlook access |
