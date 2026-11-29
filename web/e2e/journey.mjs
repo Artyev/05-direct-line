@@ -37,7 +37,7 @@ const open = async (path) => {
 };
 let offerId = "";
 
-await step("onboarding: load the SIMULATED demo profile", async () => {
+await step("onboarding: load the SIMULATED demo story (profile + 3 weeks of history)", async () => {
   await open("/onboarding?step=1");
   if (await page.locator("input[name=name]").count()) {
     await page.fill("input[name=name]", "E2E");
@@ -47,7 +47,7 @@ await step("onboarding: load the SIMULATED demo profile", async () => {
   await page.getByRole("button", { name: /load demo profile/i }).first().click();
   const confirm = page.getByRole("button", { name: /confirm|replace/i }).first();
   if (await confirm.count()) await confirm.click();
-  await page.waitForFunction(() => /Demo data|Alex Kovac/.test(document.body.innerText), null, { timeout: 15_000 });
+  await page.waitForFunction(() => /Demo loaded/.test(document.body.innerText), null, { timeout: 60_000 });
 });
 
 await step("import: demo repository → proposals to review", async () => {
@@ -59,7 +59,8 @@ await step("import: demo repository → proposals to review", async () => {
 
 await step("jobs: ranked offers with match scores", async () => {
   await open("/jobs");
-  const href = await page.locator("table tbody tr a").first().getAttribute("href");
+  // The demo story already applied to the top offers; use the last listed one, which has no application yet.
+  const href = await page.locator("table tbody tr a").last().getAttribute("href");
   if (!href) throw new Error("no job rows");
   offerId = href.split("/").pop() ?? "";
   expectText(await text(), /\/100/, "a match score");
@@ -93,19 +94,48 @@ await step("resume PDF downloads", async () => {
 });
 
 await step("approve & send to JobBoard (mock portal API)", async () => {
-  await page.getByRole("button", { name: /approve & send/i }).click();
-  await page.waitForURL(/applications/, { timeout: 30_000 });
-  expectText(await text(), /Awaiting reply|Interview|Rejected/, "the sent application");
+  const send = page.getByRole("button", { name: /approve & send/i });
+  if (await send.count()) {
+    await send.click();
+    await page.waitForURL(/applications/, { timeout: 30_000 });
+  }
+  expectText(await text(), /Awaiting reply|Interview|Rejected|Sent on/, "the sent application");
   const board = await page.request.get(`${BASE}/api/board/applications?offer_id=${offerId}`);
   const body = await board.json();
   if (!body.applications?.length) throw new Error("JobBoard did not receive the application");
 });
 
-await step("applications: one SIMULATED week of employer replies", async () => {
-  await page.getByRole("button", { name: /simulate employer replies/i }).click();
-  await page.waitForFunction(() => /SIMULATED week|waiting for a reply/i.test(document.body.innerText), null, {
-    timeout: 15_000,
-  });
+await step("applications: demo inbox, an email waiting for confirmation, what to try next", async () => {
+  await open("/applications");
+  const body = await text();
+  expectText(body, /Email connected/i, "the connected demo inbox");
+  expectText(body, /Needs your confirmation/i, "an email waiting for confirmation");
+  expectText(body, /What was sent/i, "the application history");
+  expectText(body, /got an interview/i, "a what-to-try-next suggestion with counts");
+  await page.getByRole("button", { name: /^sync$/i }).click();
+  await page.waitForFunction(() => /SIMULATED week/i.test(document.body.innerText), null, { timeout: 15_000 });
+});
+
+await step("weekly goals: practice, extend a project, build from scratch", async () => {
+  await open("/goals");
+  const body = await text();
+  expectText(body, /Practice/i, "a practice goal");
+  expectText(body, /Extend a project/i, "an extend goal");
+});
+
+await step("skills interview: start, answer with a quick reply, undo", async () => {
+  await open("/interview");
+  const restart = page.getByRole("button", { name: /restart chat/i });
+  if (await restart.count()) {
+    await restart.click();
+    await page.waitForLoadState("networkidle");
+  }
+  await page.getByRole("button", { name: /start the interview/i }).click();
+  await page.getByRole("button", { name: /I ran \/ debugged it/i }).first().waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: /I ran \/ debugged it/i }).first().click();
+  await page.waitForFunction(() => /Saved:/.test(document.body.innerText), null, { timeout: 15_000 });
+  await page.getByRole("button", { name: /^undo$/i }).first().click();
+  await page.waitForFunction(() => /Undone/.test(document.body.innerText), null, { timeout: 15_000 });
 });
 
 await step("hassle receipt: measured and estimated numbers", async () => {

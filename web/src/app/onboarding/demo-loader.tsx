@@ -18,7 +18,7 @@ export function DemoLoader() {
         <span className="font-semibold text-slate-900">Load demo profile</span>
       </p>
       <p className="mt-1 text-xs text-slate-500">
-        Replaces your profile with Alex Kovac, a simulated candidate.
+        Replaces your profile with Alex Kovac, a SIMULATED candidate with three weeks of history: applications, employer emails and weekly goals.
       </p>
       <form action={formAction} className="mt-3 flex items-center gap-3">
         {confirming ? (

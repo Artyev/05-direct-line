@@ -1,54 +1,73 @@
-# Demo script (about 4 minutes)
+# JobMaxxer demo, slide by slide
 
-For whoever presents Direct Line live or records the demo video. Each step: what to click, what to say, and which
-judging criterion it answers (completeness 35 %, code quality 25 %, innovation 20 %, demo evidence 20 %).
+For whoever presents the JobMaxxer pitch (`JobMaxxer - Glass Pitch.pptx`, 8 slides) live or records it. Each slide
+lists what to show in the app and what to say. The whole demo takes about 6 minutes.
 
-## Before you start
-- `cd web && npm run dev`, open http://localhost:3000. With `PERUN_APP_KEY` in `web/.env.local` the AI parts are
-  live; without it the app still runs (template resume, file-only import), so the demo cannot fail on the network.
-- Reset to a clean start: **Load demo profile** on `/onboarding?step=1` replaces any previous data.
-- Backup plan: `npm run e2e` runs the same journey headless in about 15 s and prints a ✓ per step.
+## Before you start (2 minutes, off stage)
+1. `cd web && npm run dev`, then open http://localhost:3000. `PERUN_APP_KEY` in `web/.env.local` turns on the AI parts
+   (the interview's free-text answers and the resume wording). Without the key everything still runs: the buttons, a
+   template resume, imports read from files only.
+2. On `/onboarding?step=1` click **Load demo profile** and confirm. You get Alex Kovac (SIMULATED) with three
+   weeks of history: 7 applications, employer emails, weekly goals, and open import findings for the interview.
+   Clicking it again resets the demo.
+3. Fallback: `npm run e2e` walks the whole journey headless in about 20 s and prints a ✓ for each step.
 
-## 1. The problem (20 s)
-"A junior sends dozens of applications. Each one takes 10–30 minutes: read the offer, check what fits, rewrite the
-CV, write a letter. Tools that automate this let the AI invent skills. One invented line about MySQL fails the
-interview."
+## Slide 1 — JobMaxxer
+Show the app shell: the "JobMaxxer by Direct Line" mark, the same glass look as the slides.
+Say: "We're Direct Line, and this is JobMaxxer: a better way to apply for your first job in IT."
 
-## 2. Profile with evidence (60 s), innovation
-- `/onboarding?step=1` → **Load demo profile** (SIMULATED candidate Alex Kovac).
-- `/onboarding/import/sessions` → **Use demo sessions**. On the review step, point at the Codex card:
-  *"The AI wrote this Dockerfile"* has the **AI generated** badge and the interview warning.
-  Say: "A file in a repo proves nothing about who wrote it. We ask, and *I ran / debugged it* becomes a partial
-  match, not a claim."
-- `/experience`: statuses Verified / Partial / Needs review / No experience, each with its source.
+## Slide 2 — An IT student with work to show
+`/experience`: Alex's skills, each with its source (resume, GitHub, a Claude Code or Codex session) and a status.
+Say: "The student already has coursework, side projects and repositories. JobMaxxer turns that work into evidence."
 
-## 3. Jobs that explain themselves (50 s), completeness
-- `/jobs`: 1 018 real offers (profesia.sk snapshot), ranked by a 0–100 score from deterministic rules.
-- Open the top job. **Requirements**: each one is quoted verbatim from the offer, with a status, e.g.
-  "SQL, Partial match via PostgreSQL". **Reality check**: "Marked junior, but asks for 2+ years". Flags warn and
-  never hide a job.
+## Slide 3 — The work adds up
+`/receipt`, top row: **10–30 min** per application (team estimate), **102 days** to a first offer (Huntr Q3 2026,
+667 users), **10–100 hours** over a search (illustrative: 60–200 applications). Each number shows its label and
+source.
 
-## 4. What to learn, or what to verify (30 s), innovation
-- `/skills`: "Python: 4 of 8 jobs mention it, +12 estimated." Click **CI/CD**: *"You may already have this.
-  Verifying takes minutes; learning takes weeks."* There is a workflow file in the repo, not yet confirmed.
+## Slide 4 — Every vacancy needs a different CV
+`/jobs` → open the top job. Every requirement is quoted verbatim from the offer and has a status (Verified /
+Partial / Not confirmed). The Reality check flags "junior, but asks for 2+ years".
+Say: "Finding the requirements and proof of experience is the slow part. Here it is done for every offer."
 
-## 5. Resume without a single unverified line (50 s), the core
-- Job detail → **Create resume** → **Generate resume**.
-- Point at the green line **"0 unverified claims · N lines traced to your sources"**, then **Show evidence**: each
-  line has its source. Docker (marked *no experience*) appears nowhere. The cover letter is in Slovak, because the
-  offer is.
-- Try to cheat: in the **Professional summary** box add "I configured Docker containers for the API." and click
-  **Save**. The claim check removes it: *"Docker is not verified in your profile"*. (Asking **Edit with AI** to add
-  Docker also fails, because the model only gets verified facts, so it has nothing to cite.)
-- **Download PDF**.
+## Slide 5 — Start with what the student can do
+(Transition.) Stay on `/experience` or go straight to the next step.
 
-## 6. Send, track, measure (30 s), demo evidence
-- **Approve & send to JobBoard** → the PDF goes to our mock portal over its HTTP API (Profesia forbids bots, so
-  this is the integration a real portal would have to agree to).
-- `/applications` → **Simulate employer replies** (labelled SIMULATED).
-- `/receipt`: every number is labelled **measured** or **estimated**; the manual baseline is a range, not an
-  invented figure.
+## Slide 6 — One verified profile powers the search
+1. **Scan repos and chat history**: on `/onboarding/import/sessions`, click **Use demo sessions**. Point at the card
+   with the **AI generated** badge.
+2. **One-time skills interview**: `/interview` → **Start the interview**. The first question shows its evidence.
+   Answer it in free text, e.g. *"The AI wrote the manifest, I only ran it locally."* It is saved as **partial**,
+   never verified, and the reply says what was saved. Click **Undo** to show nothing is final.
+   Say: "A tool appearing in AI-assisted code is only a clue. We ask what *you* did."
+3. **Keep it current in chat**: switch to "Add or correct a skill", type *"add React, I built the frontend of my
+   diploma project myself"* → a confirmation card → **Confirm**.
+4. **Tailor the CV**: open a job → **Create resume** → **Generate resume**.
+   - "0 unverified claims · N lines traced to your sources"; **Show evidence** displays the source of each line.
+   - "Left out for this job: Image classifier, Route planner" shows that unrelated ML work stays out.
+   - The cover letter is in Slovak for a Slovak offer.
+   - Optional: type "I configured Docker containers" into the summary and click **Save**. It is removed with "Docker
+     is not verified in your profile".
+5. **Rank and apply**: **Approve & send to JobBoard** (our mock portal, real HTTP API). Mention auto-apply: Search
+   preferences → *Auto-send when match ≥ threshold* (the demo threshold is 90 %).
 
-## 7. Close (10 s), code quality
-"Deterministic scoring, every AI output checked by code, 189 unit tests, an end-to-end browser test, and a table
-of what is real, mocked or simulated in the README."
+## Slide 7 — Build skills and track replies
+- **Skill gaps** `/skills`: "Python: 4 of 8 jobs mention it, +12 estimated". Click **CI/CD**: *"You may already have
+  this — verifying takes minutes, learning takes weeks."*
+- **Weekly goals** `/goals`: practice a skill / extend a project ("Containerise Partner API…") / build from scratch.
+  Marking a goal done does not verify a skill; the proof is a re-import or the interview.
+- **Email integration** `/applications`: "Email connected · demo inbox" (SIMULATED). Click **Sync** = one simulated
+  week; emails are matched to applications. Show **Needs your confirmation**: the email names the employer but not the
+  role, so the student decides.
+
+## Slide 8 — Learn from past applications
+On `/applications`, select an application. The right panel reads like the slide:
+1. **What was sent**: role, CV version, highlighted project, skills, letter language.
+2. **What happened**: the timeline with the matched emails.
+3. **What to try next**: *"Led with Partner API: 2 of 5 got an interview · led with something else: 0 of 2."*
+   This is correlation in the student's own history, with counts.
+
+**Opt-in**: **Turn on sharing** shows group insights from a SIMULATED cohort of 40 students, with n for every number.
+
+Close: "Deterministic scoring, every AI output checked by code, 280 unit tests and an end-to-end browser test, and
+everything simulated is labelled."

@@ -1,5 +1,6 @@
 // JobMaxxer app shell (glass theme, see globals.css): left sidebar + top bar with breadcrumb and (for the demo profile) a "Demo data" label.
 // IBM Plex fonts are applied here only; JobBoard keeps Geist.
+import { DEMO_EMAIL } from "@/lib/demo-profile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -28,7 +29,6 @@ export const metadata: Metadata = {
   title: { template: `%s · ${PRODUCT_NAME}`, default: PRODUCT_NAME },
 };
 
-const DEMO_EMAIL = "alex.kovac@example.com";
 
 /** Profile-dependent parts of the shell. They read SQLite, so they render inside <Suspense> (Cache Components). */
 async function ProfileGuard() {

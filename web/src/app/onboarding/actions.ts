@@ -4,7 +4,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createProfile, saveProfilePrefs } from "@/lib/profile";
-import { loadDemoProfile } from "@/lib/demo-profile";
+import { loadDemoStory } from "@/lib/demo-story";
 import { validatePrefs, validateProfileIdentity } from "@/lib/profile-input";
 import { formText } from "@/lib/value";
 
@@ -27,13 +27,17 @@ export async function createProfileAction(_prev: ActionResult, formData: FormDat
 
 export async function loadDemoProfileAction(): Promise<ActionResult> {
   try {
-    loadDemoProfile();
+    const applications = await loadDemoStory();
+    revalidatePath("/applications");
+    revalidatePath("/goals");
+    revalidatePath("/interview");
+    return { ok: true, message: `Demo loaded: Alex Kovac with ${applications} SIMULATED applications over 3 weeks.` };
   } catch {
-    return { ok: false, message: "Could not load the demo profile. Your current profile was kept." };
+    return { ok: false, message: "Could not load the demo. Try again." };
+  } finally {
+    revalidatePath("/onboarding");
+    revalidatePath("/experience");
   }
-  revalidatePath("/onboarding");
-  revalidatePath("/experience");
-  return { ok: true, message: "Demo profile loaded." };
 }
 
 export async function savePrefsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {

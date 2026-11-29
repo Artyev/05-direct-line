@@ -25,7 +25,7 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
     return (
       <EmptyState
         title="Create your profile first"
-        description="Direct Line needs your verified experience before it can draft a resume."
+        description="JobMaxxer needs your verified experience before it can draft a resume."
         actions={<LinkButton href="/onboarding">Start onboarding</LinkButton>}
       />
     );

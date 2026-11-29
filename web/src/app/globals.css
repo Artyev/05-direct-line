@@ -67,7 +67,7 @@ body {
     radial-gradient(1100px 620px at 88% -8%, rgb(139 92 246 / 0.32), transparent 62%),
     radial-gradient(900px 600px at -8% 108%, rgb(56 189 248 / 0.14), transparent 60%),
     linear-gradient(160deg, #0a0f2e 0%, #141a46 48%, #251a58 100%);
-  background-attachment: fixed;
+
 }
 
 /* Cards and inputs: frosted glass instead of white. */
@@ -117,4 +117,9 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #7dd3fc;
+}
+
+/* Translucent white utilities (bg-white/80 …) would turn into light patches with light text: make them glass too. */
+.theme-glass [class*="bg-white/"] {
+  background-color: rgb(255 255 255 / 0.07);
 }
