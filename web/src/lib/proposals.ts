@@ -118,13 +118,32 @@ export function createImport(input: {
   return Number(result.lastInsertRowid);
 }
 
-/** Inserts proposals, skipping any whose skill is already verified in the profile. Returns how many were stored. */
+/**
+ * Which new proposals to store: one per skill, none for a skill that is already verified or already waiting
+ * for a decision (re-importing the same repository must not ask the same question twice). Pure.
+ */
+export function proposalsToStore(list: NewProposal[], skipKeys: Set<string>): { proposal: NewProposal; key: string }[] {
+  const seen = new Set(skipKeys);
+  const result: { proposal: NewProposal; key: string }[] = [];
+  for (const proposal of list) {
+    const key = skillKey(proposal.skill);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ proposal, key });
+  }
+  return result;
+}
+
+/** Inserts proposals (see proposalsToStore for what is skipped). Returns how many were stored. */
 export function addProposals(importId: number, list: NewProposal[]): number {
   const db = getDb();
-  const verifiedRows = db
-    .prepare("SELECT skill_key FROM profile_skills WHERE status = 'verified'")
+  const skipRows = db
+    .prepare(
+      `SELECT skill_key FROM profile_skills WHERE status = 'verified'
+       UNION SELECT skill_key FROM skill_proposals WHERE state = 'open'`,
+    )
     .all() as unknown as { skill_key: string }[];
-  const verified = new Set(verifiedRows.map((row) => row.skill_key));
+  const skip = new Set(skipRows.map((row) => row.skill_key));
 
   const insert = db.prepare(
     `INSERT INTO skill_proposals (import_id, skill_name, skill_key, source_kind, source_ref, evidence, actor, question)
@@ -135,9 +154,7 @@ export function addProposals(importId: number, list: NewProposal[]): number {
   let stored = 0;
   db.exec("BEGIN");
   try {
-    for (const proposal of list) {
-      const key = skillKey(proposal.skill);
-      if (!key || verified.has(key)) continue;
+    for (const { proposal, key } of proposalsToStore(list, skip)) {
       const result = insert.run(
         importId,
         proposal.skill.trim(),

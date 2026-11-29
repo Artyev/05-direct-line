@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { searchTimeOrDefault } from "@/lib/daily-search";
 import { getProfile } from "@/lib/profile";
 import { readSettings } from "@/lib/settings";
+import { IdentityForm } from "../../onboarding/identity-form";
 import { PrefsForm } from "../../onboarding/prefs-form";
 
 async function PreferencesBody() {
@@ -23,19 +24,24 @@ async function PreferencesBody() {
     );
   }
   return (
-    <PrefsForm
-      context="settings"
-      prefs={profile.prefs}
-      search={{ enabled: settings.search_enabled !== "0", time: searchTimeOrDefault(settings.search_time) }}
-      cohortOptIn={settings.cohort_opt_in === "1"}
-    />
+    <div className="space-y-6">
+      <IdentityForm
+        identity={{ name: profile.name, email: profile.email ?? "", city: profile.city ?? "", headline: profile.headline ?? "" }}
+      />
+      <PrefsForm
+        context="settings"
+        prefs={profile.prefs}
+        search={{ enabled: settings.search_enabled !== "0", time: searchTimeOrDefault(settings.search_time) }}
+        cohortOptIn={settings.cohort_opt_in === "1"}
+      />
+    </div>
   );
 }
 
 export default function PreferencesPage() {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Preferences" subtitle="What jobs to look for and how JobMaxxer applies for you." />
+      <PageHeader title="Preferences" subtitle="Your details, what jobs to look for and how JobMaxxer applies for you." />
       <Suspense fallback={<p className="text-sm text-slate-500">Loading preferences…</p>}>
         <PreferencesBody />
       </Suspense>

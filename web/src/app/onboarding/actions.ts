@@ -10,7 +10,27 @@ import { formText } from "@/lib/value";
 import { parseSearchTime } from "@/lib/daily-search";
 import { deleteSetting, setSetting } from "@/lib/settings";
 
-export type ActionResult = { ok: boolean; message?: string; errors?: Record<string, string> };
+/**
+ * `values` echoes what was submitted when validation fails: React resets a form after its action, so the form
+ * uses these as defaults and the person does not lose their input.
+ */
+export type ActionResult = {
+  ok: boolean;
+  message?: string;
+  errors?: Record<string, string>;
+  values?: Record<string, string | string[]>;
+};
+
+/** Every submitted field (multi-value fields as arrays), for re-filling a form after a validation error. */
+function submitted(formData: FormData): Record<string, string | string[]> {
+  const values: Record<string, string | string[]> = {};
+  for (const key of new Set(formData.keys())) {
+    if (key.startsWith("$")) continue; // React's internal action fields
+    const all = formData.getAll(key).filter((value): value is string => typeof value === "string");
+    values[key] = all.length > 1 || key === "families" || key === "workModes" ? all : (all[0] ?? "");
+  }
+  return values;
+}
 
 export async function createProfileAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = validateProfileIdentity({
@@ -19,12 +39,11 @@ export async function createProfileAction(_prev: ActionResult, formData: FormDat
     city: formText(formData, "city"),
     headline: formText(formData, "headline"),
   });
-  if (!parsed.ok) return { ok: false, errors: parsed.errors };
+  if (!parsed.ok) return { ok: false, errors: parsed.errors, values: submitted(formData) };
 
   createProfile(parsed.value);
-  revalidatePath("/onboarding");
-  revalidatePath("/experience");
-  return { ok: true, message: "Profile saved." };
+  for (const path of ["/onboarding", "/experience", "/preferences", "/resume", "/jobs"]) revalidatePath(path);
+  return { ok: true, message: "Saved." };
 }
 
 export async function loadDemoProfileAction(): Promise<ActionResult> {
@@ -63,9 +82,13 @@ export async function savePrefsAction(_prev: ActionResult, formData: FormData): 
   });
   const searchTime = formText(formData, "searchTime").trim();
   if (parseSearchTime(searchTime) === null) {
-    return { ok: false, errors: { ...(parsed.ok ? {} : parsed.errors), searchTime: "Enter a time like 20:00." } };
+    return {
+      ok: false,
+      errors: { ...(parsed.ok ? {} : parsed.errors), searchTime: "Enter a time like 20:00." },
+      values: submitted(formData),
+    };
   }
-  if (!parsed.ok) return { ok: false, errors: parsed.errors };
+  if (!parsed.ok) return { ok: false, errors: parsed.errors, values: submitted(formData) };
 
   saveProfilePrefs(parsed.value);
   setSetting("search_time", searchTime);

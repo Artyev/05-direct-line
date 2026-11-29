@@ -52,7 +52,8 @@ export function validateProfileIdentity(input: unknown): Result<ProfileIdentity>
   const headline = asText(input.headline).trim();
 
   const errors: Errors = {};
-  if (name.length < 1 || name.length > 80) errors.name = "Name must be 1-80 characters.";
+  // 2+ characters: JobBoard (validateCandidate) rejects shorter names, so a send would fail later.
+  if (name.length < 2 || name.length > 80) errors.name = "Name must be 2-80 characters.";
   if (email && !EMAIL_RE.test(email)) errors.email = "Enter a valid e-mail address or leave it empty.";
   if (city.length > 80) errors.city = "City must be at most 80 characters.";
   if (headline.length > 80) errors.headline = "Headline must be at most 80 characters.";
