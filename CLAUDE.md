@@ -12,8 +12,8 @@ Record every new architecture decision in this file (section below), with the da
 ## Repository layout
 - `web/` — one Next.js app: the JobBoard mock portal now (`/board`, API `/api/board/*`), the Direct Line app later.
 - `data/board_offers.json.gz` — committed seed for the portal; `data/directline.db` is created from it at runtime (git-ignored).
-- The data pipeline (scraper + LLM extraction + market stats) lives **outside** this repo in the hackathon workspace
-  `market/`; its `export_board_data.py` writes the seed file here.
+- `pipeline/` — the data pipeline (scraper + LLM extraction + market stats + export); its output goes to the
+  git-ignored `pipeline/data/`, and `export_board_data.py` writes the seed `data/board_offers.json.gz`.
 
 ## Code quality rules (judging criterion, 25% — always apply)
 Deck slide 4: "Is the implementation understandable and runnable? Are the UI and logic connected, errors handled, setup documented and mock components clearly identified?"
@@ -25,7 +25,7 @@ Deck slide 4: "Is the implementation understandable and runnable? Are the UI and
 - Secrets only in `web/.env.local` (git-ignored); every new env variable goes into `web/.env.example`.
 
 ## Architecture decisions
-- **Market data (pipeline outside the repo, moved out 2026-11-28):** real snapshot of profesia.sk IT category (~1100 offers) → `scrape_profesia.py` (1 req/s, robots-allowed URLs, resumable, contact persons/e-mails/phones stripped) → `extract_requirements.py` (GLM-5.3 low, per-skill verbatim quote verified by code = `evidence_ok`) → `analyze_market.py` → `market_stats.json` (+ `offer_skills` map so the app computes "learn X → +N offers" per user without LLM). Counts labelled *measured*, salary conversions *estimated*. Raw HTML never committed. Cost ≈1.5k tokens/offer, ~1–2 s.
+- **Market data (pipeline outside the repo 2026-11-28, in `pipeline/` since 2026-11-29):** real snapshot of profesia.sk IT category (~1100 offers) → `scrape_profesia.py` (1 req/s, robots-allowed URLs, resumable, contact persons/e-mails/phones stripped) → `extract_requirements.py` (GLM-5.3 low, per-skill verbatim quote verified by code = `evidence_ok`) → `analyze_market.py` → `market_stats.json` (+ `offer_skills` map so the app computes "learn X → +N offers" per user without LLM). Counts labelled *measured*, salary conversions *estimated*. Raw HTML never committed. Cost ≈1.5k tokens/offer, ~1–2 s.
 - Snapshot 2026-11-28: 1308 offers scraped (IT + internship-staz + technika-rozvoj) → 1018 IT roles in SK, 210 junior/graduate; 2.6M tokens, ~12 min at 6 workers. Stats report `n` + 95% Wilson CI, slices n<10 suppressed, salary median only n≥5. Skill name aliases live in `analyze_market.py` (ALIASES).
 - Perun team app key limit observed: **120 requests/min** (HTTP 429) — 6 workers at ~110 offers/min is the ceiling.
 - **Offer reality check (idea 3, chosen 2026-11-28):** code-computed flags per offer with evidence (`flag_offers.py` → `offer_flags.json`, prototype). Kept: junior-but-2+years (43/210), requirement overload (>P90 must-skills). Salary-vs-market too noisy (517 hits) — tighten or drop. Flags warn, never hide. Figma: screen "02b · Job · Reality check"; FigJam: section "Проверка вакансий".
@@ -122,6 +122,10 @@ API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `we
   fetched at runtime). 4 rules are guaranteed by code (facts only, claim check, relevance filter, skills list), 6 go
   into the prompt; the model returns `guidelines` ids (required, first JSON key — without that GLM omitted them),
   unknown ids are dropped. `/resume` lists them with source links; AI ones are labelled "as it reports".
+- **Pipeline moved into the repo (2026-11-29, user decision):** `market/` → `pipeline/` for reproducibility
+  (judging: "understandable and runnable"); `pipeline/data/` git-ignored, keys via `pipeline/.env` (template
+  `.env.example`). The snapshot date now comes from `listing.json`, not today. Steps 3–5 reproduce the committed seed
+  exactly. The workspace keeps a `market` symlink to `pipeline/`.
 - **Logic audit fixes (2026-11-29):** import buttons 404'd (`/import/*`); re-imports duplicated open proposals;
   auto-send trusted posted ids (now recomputed on the server, `lib/auto-send.ts`); forms lost input after a
   validation error (actions echo `values`); interview Undo refused when the skill changed after that answer;

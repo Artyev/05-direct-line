@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 # SQLite created by the web app from data/board_offers.json.gz (holds simulated applications)
 data/directline.db*
+# Data pipeline output (raw HTML ~57 MB, intermediate JSONL); only the exported seed in data/ is committed
+pipeline/data/
