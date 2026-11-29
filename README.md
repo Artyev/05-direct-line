@@ -246,8 +246,9 @@ match score passed the candidate's threshold).
 
 ## Data provenance
 
-The offers are **real public data**, prepared by an offline Python pipeline kept in the hackathon workspace
-(`market/`, outside this repository because the raw HTML is 57 MB). It produced `data/board_offers.json.gz`:
+The offers are **real public data**, prepared by the offline Python pipeline in [`pipeline/`](pipeline/README.md)
+(its output, incl. 57 MB of raw HTML, stays out of git). It produced `data/board_offers.json.gz`, and re-running its
+analysis steps on the snapshot reproduces that file exactly:
 
 | Step | What happened | Result |
 |---|---|---|
