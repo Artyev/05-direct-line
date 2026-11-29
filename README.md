@@ -89,34 +89,32 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 
 | Route | What |
 |---|---|
-| `/onboarding?step=1` | Create the profile, pick a source (Git / sessions / resume) |
-| `/onboarding?step=2` | Review skill proposals and confirm what you did yourself |
-| `/onboarding?step=3` | Search preferences (including Auto mode and its threshold) |
-| `/onboarding/import/git` | Import a GitHub repository, a local folder, or the demo repository |
+| `/onboarding?step=1` | Create the profile, pick a source (Git / sessions / resume), or load the demo profile |
+| `/onboarding?step=2` | Confirm imported findings (the skills interview is the main path; cards are optional) |
+| `/onboarding?step=3` | Search preferences; saving continues to `/jobs` |
+| `/onboarding/import/git` | Import a GitHub repository, a local folder, or the demo repository (`?from=app` returns to the interview) |
 | `/onboarding/import/sessions` | Import Claude Code / Codex `.jsonl` sessions or the demo sessions |
 | `/onboarding/import/resume` | Import a CV PDF or the demo resume |
-| `/jobs` | Ranked offers for the verified profile: role chips, filters, top-gap callout, pagination |
-| `/jobs/[id]` | Offer detail: reality check, requirements with verbatim evidence, match score, about the role, "Create resume" |
-| `/skills` | Skill gaps: the next skill to build, demand and estimated score gain per skill, role and sort filters |
-| `/goals` | Weekly goals: practice / extend a project / build from scratch, with Accept, Skip, Mark done and past weeks |
+| `/jobs` | Ranked offers for the verified profile: daily search line + Run now, role chips, search with "More filters", one-line skill tip, Applied chip, pagination |
+| `/jobs/[id]` | Offer detail: reality check, requirements with the offer's words, match score and how it is computed, one primary action (Tailor resume / View application) |
+| `/reports?id=` | Daily search reports (tab under Jobs): the report e-mail per run (SIMULATED, not sent) |
+| `/skills` | Skill gaps: the next skill to build, demand and estimated match gain per skill, role and sort filters |
+| `/goals` | Weekly goals (tab under Skills): practice / extend a project / build from scratch; one action per state |
+| `/experience` | Profile → Experience: skills, projects, and the "To review" tab |
+| `/interview` | Profile → Skills interview: one code-chosen question at a time (quick replies or free text), Undo on every save, "keep it current" updates with Confirm |
+| `/integrations` | Profile → Sources: past imports and links to the import pages |
 | `/resume?offer=<id>&tab=resume\|letter&evidence=1` | Resume + cover letter for one job, built from verified facts; editor, preview, evidence toggle, **Approve & send to JobBoard** |
 | `/api/resume/[offerId]/pdf` | Downloads the stored resume as an A4 PDF; 404 JSON when no resume exists |
-| `/experience` | Skills, projects, and the "To review" tab |
-| `/interview` | Skills interview chat: one code-chosen question at a time (quick replies or free text), Undo on every save, "keep it current" updates with Confirm |
-| `/applications?status=&q=&id=` | Track applications sent to JobBoard, SIMULATED employer replies, Auto mode card, status history |
-| `/applications?status=&q=&id=` | Track applications sent to JobBoard: **Connect email (demo)** → SIMULATED inbox + Sync, emails matched to applications ("Needs your confirmation" when unsure), Auto mode card, history panel *What was sent → What happened → What to try next*, opt-in group insights (SIMULATED cohort) |
-| `/receipt` | Hassle Receipt: measured / estimated / simulated numbers for this user's work |
-| `/reports?id=` | Daily search reports: the report e-mail per run (SIMULATED, not sent); **Run now** lives in the Jobs header |
-| `/integrations` | Past imports and links to the import pages |
+| `/applications?status=&q=&id=` | Applications sent to JobBoard: **Connect email (demo)** → SIMULATED inbox + Sync, emails matched to applications ("Needs your confirmation" when unsure), Auto mode card (only when auto mode is on), history panel *What was sent → What happened → What to try next*, opt-in group insights (SIMULATED cohort) |
+| `/preferences` | About you, what jobs to look for, how to apply (review / auto + threshold), daily search time, privacy |
+| `/receipt` | Hassle Receipt (not in the menu): measured / estimated / simulated numbers for this user's work |
 | `/board` | JobBoard (simulated portal) |
 
 ## Code map (`web/src`)
 
 | File | Responsibility |
 |---|---|
-| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `weekly_goals`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
-| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `interview_messages`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
-| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `application_snapshots`, `inbox_emails`, `settings`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
+| `lib/db.ts` | SQLite connection, schema (incl. `imports`, `skill_proposals`, `skill_guides`, `resumes`, `dl_applications`, `application_events`, `application_snapshots`, `inbox_emails`, `interview_messages`, `weekly_goals`, `settings`, `search_runs`), guarded `ALTER TABLE` for `resumes.created_at`, seeding from `data/board_offers.json.gz` |
 | `lib/board.ts` | Queries: offers list/filter/detail, store and read simulated applications |
 | `lib/application-input.ts` | Application type, validation rules, API body parsing — pure, unit-tested |
 | `lib/board-client.ts` | Client side of the JobBoard API: payload type, `mapBoardResponse`, `mapNetworkError`, `resumePlainText` — pure, unit-tested |
@@ -143,7 +141,8 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/skills.ts` | Skill identity: canonical keys, aliases, IMPLIES graph — pure, unit-tested |
 | `lib/profile.ts` | The single candidate profile + skills + projects: types, DB access, async render wrappers |
 | `lib/profile-input.ts` | Validators for profile, prefs, skills, projects, manual skills, skill decisions — pure, unit-tested |
-| `lib/proposals.ts` | Imports and skill proposals: storage, grouping, transactional resolution, open-proposal lookup |
+| `lib/proposals.ts` | Imports and skill proposals: storage (no duplicate open proposals per skill), grouping, transactional resolution, open-proposal lookup |
+| `lib/auto-send.ts` | Auto mode rules: which jobs qualify (score ≥ threshold, not yet sent, max 5) and what blocks sending — pure, unit-tested |
 | `lib/interview.ts` | Skills interview: question queue (demand, AI-generated first), chips → decisions, transcript meta parsing, chat state from the transcript — pure, unit-tested |
 | `lib/interview-llm.ts` | `classifyAnswer` / `parseUpdate` (injectable LLM) + code validation (`validateClassification`, denial rule, `validateUpdate`) — unit-tested |
 | `lib/interview-store.ts` | `interview_messages` transcript, saves with a before-snapshot, transactional `undoSave`, `loadQueue` |
@@ -176,7 +175,6 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/resume-relevance.ts` | `rankProjectsForJob`: projects scored by the job's requirement keys found as whole words in their text or linked skills (incl. IMPLIES); keeps 1–3, lists the rest as left out — pure, unit-tested |
 | `lib/weekly-goals.ts` | `proposeGoals`: practice / extend / build goals from the gaps and projects (rule table, deterministic ids), `mergeWeek`, `parseGoal` — pure, unit-tested |
 | `lib/goals.ts` | `weekly_goals` storage (`listGoalsForWeek`, `listPastGoals`, `insertGoal`, `setGoalStatus`) and `suggestGoals(profile)` |
-| `lib/resume-facts.ts` | Builds the fact list a resume may use (verified/partial only, public URLs only) — pure, unit-tested |
 | `lib/resume-draft.ts` | LLM draft + `checkDraft` claim check + deterministic `templateDraft` + `offerLanguage` — pure except the injected LLM, unit-tested |
 | `lib/resumes.ts` | Storage of generated resumes (`resumes` table, incl. `created_at`), defensive JSON parsing |
 | `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
