@@ -155,6 +155,13 @@ CREATE TABLE IF NOT EXISTS weekly_goals (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS weekly_goals_week ON weekly_goals(week_start);
+CREATE TABLE IF NOT EXISTS interview_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  role TEXT NOT NULL CHECK (role IN ('bot','student')),
+  body TEXT NOT NULL,
+  meta_json TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 `;
 
 type SeedOffer = {

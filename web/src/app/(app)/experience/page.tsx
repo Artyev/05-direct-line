@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { InterviewLink } from "@/components/interview-link";
 import { sourceLabel } from "@/lib/source-label";
 import { ProposalList } from "@/app/onboarding/proposal-list";
 import { SkillPanel } from "./skill-panel";
@@ -86,6 +87,7 @@ export default async function ExperiencePage({ searchParams }: PageProps<"/exper
 
       {tab === "review" ? (
         <div className="space-y-8">
+          <InterviewLink />
           <ProposalList groups={groups} />
           {toReview.length > 0 ? (
             <div className="grid gap-6 lg:grid-cols-[1fr_360px]">

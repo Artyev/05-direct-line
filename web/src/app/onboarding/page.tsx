@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getProfile } from "@/lib/profile";
 import { listOpenProposals } from "@/lib/proposals";
 import { PageHeader } from "@/components/ui/page-header";
+import { InterviewLink } from "@/components/interview-link";
 import { IdentityForm } from "./identity-form";
 import { SourcesStep } from "./sources-step";
 import { PrefsForm } from "./prefs-form";
@@ -68,6 +69,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       {step === 2 ? (
         profile ? (
           <div className="space-y-8">
+            <InterviewLink />
             <ProposalList groups={groups} />
             <SkillsManager skills={profile.skills} />
           </div>

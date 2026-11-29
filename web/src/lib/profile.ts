@@ -232,13 +232,13 @@ export function createProfile(input: ProfileIdentity): void {
     .run(input.name, input.email, input.city, input.headline, JSON.stringify(DEFAULT_PREFS), now, now);
 }
 
-/** Deletes the profile and everything that belongs to the person (skills, projects, imports, resumes, applications). Not wrapped in its own transaction so callers (loadDemoProfile) can include it in theirs. */
+/** Deletes the profile and everything that belongs to the person (skills, projects, imports, interview, resumes, applications). Not wrapped in its own transaction so callers (loadDemoProfile) can include it in theirs. */
 export function resetProfile(): void {
   // Everything that belongs to the person goes with the profile (FigJam T22: no data from a previous profile
   // may leak into the next one). JobBoard's own records (board_applications) stay — the portal owns them.
   getDb().exec(`
     DELETE FROM application_events; DELETE FROM dl_applications; DELETE FROM resumes;
-    DELETE FROM skill_proposals; DELETE FROM imports; DELETE FROM weekly_goals;
+    DELETE FROM skill_proposals; DELETE FROM imports; DELETE FROM weekly_goals; DELETE FROM interview_messages;
     DELETE FROM profile_skills; DELETE FROM projects; DELETE FROM profile;
   `);
 }
