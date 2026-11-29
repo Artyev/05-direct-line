@@ -49,6 +49,9 @@ export function Editor({ offerId, draft, tab }: { offerId: string; draft: Resume
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500"
             />
           </div>
+          {draft.projects.length > 0 ? (
+            <p className="text-xs text-slate-500">Projects are ordered by relevance to this job.</p>
+          ) : null}
           {draft.projects.flatMap((project) =>
             project.bullets.map((bullet, index) => {
               const id = `bullet-${project.factId}-${index}`;

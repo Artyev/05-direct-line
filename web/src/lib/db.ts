@@ -145,6 +145,16 @@ CREATE TABLE IF NOT EXISTS application_events (
   at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS application_events_app ON application_events(application_id);
+CREATE TABLE IF NOT EXISTS weekly_goals (
+  id TEXT PRIMARY KEY,
+  week_start TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('practice','extend','build')),
+  title TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested','accepted','done','skipped')),
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS weekly_goals_week ON weekly_goals(week_start);
 `;
 
 type SeedOffer = {

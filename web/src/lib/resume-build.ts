@@ -3,6 +3,7 @@
 import { getJob } from "./jobs";
 import { getProfile, listProjects, type Profile } from "./profile";
 import { buildFacts } from "./resume-facts";
+import type { LeftOutProject } from "./resume-relevance";
 import { draftResume, type JobForDraft, type ResumeDraft } from "./resume-draft";
 import { saveResume } from "./resumes";
 
@@ -11,6 +12,8 @@ export type BuildContext = {
   jobForDraft: JobForDraft;
   facts: ReturnType<typeof buildFacts>["facts"];
   relevantSkillKeys: string[];
+  /** Projects that do not relate to this job — listed on the resume page, never given to the LLM. */
+  leftOutProjects: LeftOutProject[];
 };
 
 /** Loads everything a draft needs; returns null when the profile or the offer is missing. */
@@ -27,15 +30,18 @@ export async function loadBuildContext(offerId: string): Promise<BuildContext | 
     sections: job.sections,
     requirements: job.requirements,
   };
-  const { facts, relevantSkillKeys } = buildFacts(profile, projects, { requirements: job.requirements });
-  return { profile, jobForDraft, facts, relevantSkillKeys };
+  const { facts, relevantSkillKeys, leftOutProjects } = buildFacts(profile, projects, {
+    requirements: job.requirements,
+  });
+  return { profile, jobForDraft, facts, relevantSkillKeys, leftOutProjects };
 }
 
 /** Drafts and stores a resume for the offer. Returns null when the context cannot be loaded. */
 export async function buildAndSaveResume(offerId: string): Promise<ResumeDraft | null> {
   const context = await loadBuildContext(offerId);
   if (!context) return null;
-  const draft = await draftResume(context.facts, context.jobForDraft, context.profile, context.relevantSkillKeys);
+  const drafted = await draftResume(context.facts, context.jobForDraft, context.profile, context.relevantSkillKeys);
+  const draft: ResumeDraft = { ...drafted, leftOutProjects: context.leftOutProjects };
   saveResume(offerId, draft);
   return draft;
 }

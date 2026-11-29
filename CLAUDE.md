@@ -34,6 +34,12 @@ Deck slide 4: "Is the implementation understandable and runnable? Are the UI and
 - **Stack (2026-11-28):** one Next.js (App Router, TypeScript) app in `web/` holding the mock portal now and Direct Line later (route `/board`, API `/api/board/*`); SQLite via Node 22 built-in `node:sqlite` (no native deps). Python stays for the data pipeline; the web app seeds SQLite itself from `data/board_offers.json.gz`.
 - **JobBoard implemented (2026-11-28):** `web/src/app/board/*` (list with keyword/city/junior filters, offer detail, apply form via Server Action + `useActionState`, confirmation `/board/applications/[id]`), API `web/src/app/api/board/applications/route.ts`, data layer `web/src/lib/board.ts`. DB `data/directline.db` (git-ignored) is created by `web/src/lib/db.ts` from the committed seed `data/board_offers.json.gz` (1.8 MB); offers reload when the seed file changes, `board_applications` kept. Next 16 + cacheComponents: every SQLite read calls `await connection()` and `app/board/loading.tsx` provides the Suspense boundary. 201/1018 offers use company-branded templates → `description_text` fallback. Verified end-to-end with headless Chromium (playwright-core).
 - Dev machine has little free disk (~3 GB) — keep raw data compressed and out of the repo.
+- **Weekly goals + CV relevance (2026-11-29, workstream D):** `/goals` proposes practice / extend / build goals by
+  code (`lib/weekly-goals.ts`, rule table, deterministic ids per week); suggestions are never written while rendering,
+  a `weekly_goals` row appears only when the person accepts/skips/finishes one, and "done" never verifies a skill.
+  The resume keeps only projects whose text or linked skills (skill source names the repo) cover the job's
+  requirement keys as whole words incl. IMPLIES (`lib/resume-relevance.ts`), max 3, at least 1; the rest are listed
+  as "Left out for this job" and never reach the LLM.
 
 ## Perun models (benchmark 2026-11-28)
 API: OpenAI-compatible, `https://api.telit-hackathon2026.com/v1`; keys go to `web/.env.local` (template: `web/.env.example`), never commit them.

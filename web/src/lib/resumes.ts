@@ -4,6 +4,7 @@
 import { connection } from "next/server";
 import { getDb } from "./db";
 import type { ResumeDraft } from "./resume-draft";
+import type { LeftOutProject } from "./resume-relevance";
 import { isObject } from "./value";
 
 export type StoredResume = {
@@ -16,6 +17,16 @@ export type StoredResume = {
 
 type ResumeRow = { offer_id: string; draft_json: string; updated_at: string; created_at: string | null };
 
+/** Drafts stored before relevance tailoring have no leftOutProjects; malformed entries are dropped. */
+function parseLeftOut(value: unknown): LeftOutProject[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) =>
+    isObject(item) && typeof item.name === "string" && typeof item.reason === "string"
+      ? [{ name: item.name, reason: item.reason }]
+      : [],
+  );
+}
+
 /** Stored JSON is trusted but never assumed: a malformed row is treated as absent. */
 function parseDraft(json: string): ResumeDraft | null {
   try {
@@ -24,7 +35,7 @@ function parseDraft(json: string): ResumeDraft | null {
     if (typeof raw.headline !== "string" || typeof raw.summary !== "string") return null;
     if (!isObject(raw.coverLetter) || typeof raw.coverLetter.text !== "string") return null;
     if (!Array.isArray(raw.projects) || !Array.isArray(raw.skills) || !Array.isArray(raw.removed)) return null;
-    return raw as unknown as ResumeDraft;
+    return { ...(raw as unknown as ResumeDraft), leftOutProjects: parseLeftOut(raw.leftOutProjects) };
   } catch {
     return null;
   }
