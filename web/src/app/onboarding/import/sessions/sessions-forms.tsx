@@ -1,7 +1,8 @@
 "use client";
 
 // Upload form for .jsonl sessions plus the demo sessions button.
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { formUploadError, UPLOAD_LIMIT_LABEL } from "@/lib/upload-limit";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner, FromField, SubmitButton } from "../../import-shell";
@@ -17,15 +18,24 @@ const INITIAL: ImportResult = { ok: false };
 export function SessionsImportForms({ from }: { from: ImportFrom }) {
   const [state, action] = useActionState(importSessionsAction, INITIAL);
   const [demoState, demoAction] = useActionState(importDemoSessionsAction, INITIAL);
+  const [sizeError, setSizeError] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
       <Card>
-        <form action={action} className="space-y-4">
+        <form
+          action={action}
+          onSubmit={(event) => {
+            const error = formUploadError(event.currentTarget, "files");
+            setSizeError(error);
+            if (error) event.preventDefault();
+          }}
+          className="space-y-4"
+        >
           <FromField from={from} />
           <div>
             <label htmlFor="files" className="block text-sm font-medium text-slate-900">
-              Session files (.jsonl, up to 10 MB each)
+              Session files (.jsonl, up to {UPLOAD_LIMIT_LABEL} in total)
             </label>
             <input
               id="files"
@@ -42,7 +52,7 @@ export function SessionsImportForms({ from }: { from: ImportFrom }) {
               Files are read on this computer; only the compact transcript is sent to the AI model.
             </p>
           </div>
-          <ErrorBanner error={state.error} />
+          <ErrorBanner error={sizeError ?? state.error} />
           <SubmitButton>Read sessions</SubmitButton>
         </form>
       </Card>

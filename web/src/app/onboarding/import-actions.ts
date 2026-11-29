@@ -18,13 +18,12 @@ import { readDemoSessions } from "@/lib/import/demo-sessions";
 import { readResumePdf } from "@/lib/import/resume";
 import { readDemoResume } from "@/lib/import/demo-resume";
 import type { SourceDigest } from "@/lib/import/types";
+import { UPLOAD_LIMIT_BYTES, UPLOAD_LIMIT_LABEL } from "@/lib/upload-limit";
 import { formText } from "@/lib/value";
 
 export type ImportResult = { ok: boolean; error?: string };
 
 type Read = { ok: true; digests: SourceDigest[] } | { ok: false; error: string };
-
-const MAX_SESSION_BYTES = 10 * 1024 * 1024;
 
 /** Runs propose → store for one digest. */
 async function ingest(digest: SourceDigest): Promise<ImportResult> {
@@ -112,7 +111,9 @@ export async function importSessionsAction(_prev: ImportResult, formData: FormDa
     if (!file.name.toLowerCase().endsWith(".jsonl")) {
       return { ok: false, error: `${file.name}: only .jsonl files are supported.` };
     }
-    if (file.size > MAX_SESSION_BYTES) return { ok: false, error: `${file.name}: the file is larger than 10 MB.` };
+  }
+  if (files.reduce((sum, file) => sum + file.size, 0) > UPLOAD_LIMIT_BYTES) {
+    return { ok: false, error: `The selected files are larger than ${UPLOAD_LIMIT_LABEL} together.` };
   }
   return finish(async () => {
     const digests: SourceDigest[] = [];

@@ -1,7 +1,8 @@
 "use client";
 
 // PDF upload form plus the demo resume button.
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { formUploadError, UPLOAD_LIMIT_LABEL } from "@/lib/upload-limit";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner, FromField, SubmitButton } from "../../import-shell";
@@ -13,15 +14,24 @@ const INITIAL: ImportResult = { ok: false };
 export function ResumeImportForms({ from }: { from: ImportFrom }) {
   const [state, action] = useActionState(importResumeAction, INITIAL);
   const [demoState, demoAction] = useActionState(importDemoResumeAction, INITIAL);
+  const [sizeError, setSizeError] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
       <Card>
-        <form action={action} className="space-y-4">
+        <form
+          action={action}
+          onSubmit={(event) => {
+            const error = formUploadError(event.currentTarget, "file");
+            setSizeError(error);
+            if (error) event.preventDefault();
+          }}
+          className="space-y-4"
+        >
           <FromField from={from} />
           <div>
             <label htmlFor="file" className="block text-sm font-medium text-slate-900">
-              Resume PDF (up to 5 MB)
+              Resume PDF (up to {UPLOAD_LIMIT_LABEL})
             </label>
             <input
               id="file"
@@ -31,7 +41,7 @@ export function ResumeImportForms({ from }: { from: ImportFrom }) {
               className="mt-1 block w-full text-sm text-slate-700"
             />
           </div>
-          <ErrorBanner error={state.error} />
+          <ErrorBanner error={sizeError ?? state.error} />
           <SubmitButton>Read resume</SubmitButton>
         </form>
       </Card>
