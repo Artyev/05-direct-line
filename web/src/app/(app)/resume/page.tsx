@@ -71,7 +71,9 @@ async function ResumeBody({ offerId, tab, evidence }: { offerId: string; tab: "r
     id: job.id,
     label: `${job.title} · ${job.employer ?? "Employer not listed"} · ${job.score ?? "–"}`,
   }));
-  const selectedId = offerId || options[0]?.id || "";
+  // An unknown ?offer= falls back to the best match, so the picker and Generate always agree.
+  const requested = offerId ? await getJob(offerId, profile) : null;
+  const selectedId = (requested ? offerId : "") || options[0]?.id || "";
 
   const stored = selectedId ? await getResume(selectedId) : null;
   const job = selectedId ? await getJob(selectedId, profile) : null;

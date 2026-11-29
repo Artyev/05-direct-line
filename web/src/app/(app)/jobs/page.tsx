@@ -69,8 +69,13 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
 
   const cities = profile.prefs.cities;
   const locationText = cities.length > 0 ? `${cities.join(" or ")} or remote` : "any location";
-  const roleText = profile.prefs.families.length === 0 ? "all roles" : `${profile.prefs.families.length} roles`;
-  const subtitle = `${visible.length} jobs for ${roleText} in ${locationText}, best match first`;
+  const families = profile.prefs.families.length;
+  const roleText = query.family
+    ? familyLabel(query.family)
+    : families === 0
+      ? "all roles"
+      : `${families} ${families === 1 ? "role" : "roles"}`;
+  const subtitle = `${visible.length} ${visible.length === 1 ? "job" : "jobs"} for ${roleText} in ${locationText}, best match first`;
 
   return (
     <div>

@@ -44,6 +44,7 @@ export function GapControls({ query, families }: { query: GapQuery; families: Fa
           ))}
         </select>
       </div>
+      {query.skill ? <input type="hidden" name="skill" value={query.skill} /> : null}
       <button type="submit" className="sr-only focus:not-sr-only focus:rounded-md focus:border focus:border-slate-300 focus:px-3 focus:py-2 focus:text-sm">
         Apply
       </button>

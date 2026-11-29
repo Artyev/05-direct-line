@@ -86,7 +86,7 @@ await step("skill gaps: the next skill to build", async () => {
 
 await step("resume: generate from verified facts, no unverified claims", async () => {
   await open(`/resume?offer=${offerId}`);
-  await page.getByRole("button", { name: /generate resume/i }).click();
+  await page.getByRole("button", { name: /generate resume|regenerate/i }).click();
   await page.getByRole("button", { name: /approve & send/i }).waitFor({ timeout: LLM_TIMEOUT });
   const body = await text();
   expectText(body, /Professional summary/i, "the resume preview");

@@ -177,7 +177,7 @@ It loads the SIMULATED demo profile, which replaces the current profile in the l
 | `lib/goals.ts` | `weekly_goals` storage (`listGoalsForWeek`, `listPastGoals`, `insertGoal`, `setGoalStatus`) and `suggestGoals(profile)` |
 | `lib/resume-draft.ts` | LLM draft + `checkDraft` claim check + deterministic `templateDraft` + `offerLanguage` — pure except the injected LLM, unit-tested |
 | `lib/resumes.ts` | Storage of generated resumes (`resumes` table, incl. `created_at`), defensive JSON parsing |
-| `app/onboarding/*` | Onboarding steps and the three import pages (`/import/git`, `/import/sessions`, `/import/resume`) |
+| `app/onboarding/*` | Onboarding steps and the three import pages (`/onboarding/import/git`, `/onboarding/import/sessions`, `/onboarding/import/resume`) |
 | `app/board/*` | Portal pages: list, offer, apply form (Server Action), confirmation; `loading`, `error`, `not-found` states |
 | `app/api/board/applications/route.ts` | Mock partner API used by JobMaxxer |
 | `app/api/resume/[offerId]/pdf/route.ts` | Resume PDF download (delegates to `lib/resume-pdf.ts`) |

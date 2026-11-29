@@ -51,7 +51,7 @@ export function ApplicationTable({
                 <td className="px-4 py-3">
                   <StatusIcon status={row.status} />
                 </td>
-                <td className="px-4 py-3 text-right whitespace-nowrap text-slate-700" title={formatDate(row.sentAt)}>
+                <td className="relative z-10 px-4 py-3 text-right whitespace-nowrap text-slate-700" title={formatDate(row.sentAt)}>
                   {formatShortDate(row.sentAt)}
                 </td>
               </tr>

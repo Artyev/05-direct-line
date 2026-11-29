@@ -62,7 +62,7 @@ Say: "Finding the requirements and proof of experience is the slow part. Here it
   already have this. Verifying it takes minutes; learning it takes weeks."*
 - **Weekly goals** `/goals`: practice a skill / extend a project ("Containerise Partner API…") / build from scratch.
   Marking a goal done does not verify a skill; the proof is a re-import or the interview.
-- **Email integration** `/applications`: "Email connected · demo inbox" (SIMULATED). Click **Sync** = one simulated
+- **Email integration** `/applications`: "Email connected · last synced …" with the SIMULATED demo inbox note. Click **Sync** = one simulated
   week; emails are matched to applications. Show **Needs your confirmation**: the email names the employer but not the
   role, so the student decides.
 

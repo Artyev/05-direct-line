@@ -42,7 +42,7 @@ export function JobTable({ items, appliedIds }: { items: JobMatch[]; appliedIds:
                     {job.title}
                   </Link>
                   {flagged ? (
-                    <span className="ml-2 inline-flex items-center align-middle text-amber-700" title="Reality check: see the job page">
+                    <span className="relative z-10 ml-2 inline-flex items-center align-middle text-amber-700" title="Reality check: see the job page">
                       <AlertCircleIcon size={14} />
                       <span className="sr-only">Reality check flag</span>
                     </span>
